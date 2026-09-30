@@ -15,22 +15,34 @@
   </div>
 
   <div class="split-form-side">
-    <div class="login-card" style="max-width: 400px;">
+    <div class="login-card" style="max-width: 420px;">
       <h1 class="login-title">Family members</h1>
       <p class="login-subtitle">Select a person to view their dashboard</p>
 
       {% if people|length == 0 %}
-        <p class="picker-empty">
-          You don't have anyone linked yet. Add a family member below to get started.
-        </p>
+        <div class="picker-empty-state">
+          <div class="picker-empty-icon">👥</div>
+          <h3 class="picker-empty-title">No one added yet</h3>
+          <p class="picker-empty-text">
+            Add a family member below to start monitoring their daily activity.
+          </p>
+        </div>
+      {% else %}
+        {% for person in people %}
+          <div class="picker-person-row">
+            <a href="{{ url_for('dashboard', elderly_id=person.id) }}"
+               class="picker-person-button">
+              {{ person.name }}
+            </a>
+            <form method="POST"
+                  action="{{ url_for('remove_elderly', elderly_id=person.id) }}"
+                  onsubmit="return confirm('Remove this family member and all their data? This cannot be undone.');"
+                  class="picker-remove-form">
+              <button type="submit" class="picker-remove-btn" title="Remove">×</button>
+            </form>
+          </div>
+        {% endfor %}
       {% endif %}
-
-      {% for person in people %}
-        <a href="{{ url_for('dashboard', elderly_id=person.id) }}"
-           class="picker-person-button button-link">
-          {{ person.name }}
-        </a>
-      {% endfor %}
 
       <form method="POST" action="{{ url_for('add_elderly') }}" style="margin-top: 24px;">
         <input class="login-input" type="text" name="name"

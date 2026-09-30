@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Access denied — Family Care{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <div class="error-card">
+    <div class="error-code">403</div>
+    <h1 class="error-title">You don't have access to this</h1>
+    <p class="error-text">
+      This page belongs to a family member's account you're not linked to.
+      If you think this is a mistake, ask the account owner to add you.
+    </p>
+    <div class="error-actions">
+      <a href="{{ url_for('picker') }}" class="submit-button button-link">← Back to my family</a>
+      <a href="{{ url_for('home') }}" class="logout-button button-link">Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

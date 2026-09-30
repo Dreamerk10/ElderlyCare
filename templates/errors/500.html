@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong — Family Care{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <div class="error-card">
+    <div class="error-code">500</div>
+    <h1 class="error-title">Something went wrong on our end</h1>
+    <p class="error-text">
+      We hit an unexpected error while processing your request. The issue
+      has been logged, and the developers will look into it.
+    </p>
+    <div class="error-actions">
+      <a href="{{ url_for('home') }}" class="submit-button button-link">← Back to home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
