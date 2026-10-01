@@ -2783,3 +2783,186 @@ html[data-theme="dark"] .sidebar-empty {
   background: #1F1D1A;
   color: #7A7368;
 }
+
+
+/* ============================================================
+   ELDERLY PROFILE — extra fields
+   ============================================================ */
+
+/* Picker: add form layout */
+.add-person-form {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid #EDEAE3;
+}
+.add-person-heading {
+  font-family: Georgia, serif;
+  font-weight: normal;
+  font-size: 16px;
+  margin: 0 0 4px 0;
+  color: #3A362F;
+}
+.add-person-help {
+  font-size: 12.5px;
+  color: #9A9385;
+  margin: 0 0 16px 0;
+  line-height: 1.5;
+}
+.add-person-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.add-person-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #7A7368;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+  margin-top: 4px;
+}
+.add-person-textarea {
+  resize: vertical;
+  min-height: 60px;
+  font-family: inherit;
+}
+
+/* Dashboard: page meta under title */
+.page-meta {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #6B8F71;
+  margin: 2px 0 4px 0;
+  letter-spacing: 0.2px;
+}
+
+/* Medical profile card */
+.medical-profile {
+  background: white;
+  border-radius: 16px;
+  padding: 0;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 16px rgba(58, 54, 47, 0.06);
+  overflow: hidden;
+  border: 1px solid #EDEAE3;
+}
+.medical-profile-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  cursor: pointer;
+  list-style: none;
+  font-family: Georgia, serif;
+  font-size: 16px;
+  color: #3A362F;
+  background: #FBFAF7;
+}
+.medical-profile-summary::-webkit-details-marker { display: none; }
+.medical-profile-title { font-weight: normal; }
+.medical-profile-toggle {
+  font-size: 22px;
+  color: #9A9385;
+  transition: transform 0.2s ease;
+  line-height: 1;
+}
+.medical-profile[open] .medical-profile-toggle { transform: rotate(90deg); }
+
+.medical-profile-body {
+  padding: 4px 24px 22px;
+}
+
+.medical-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.medical-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  background: #F5F3EE;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border-left: 3px solid #6B8F71;
+}
+.medical-chip-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7A7368;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.medical-chip-value {
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #3A362F;
+}
+
+.medical-section { margin-top: 4px; }
+.medical-section + .medical-section { margin-top: 18px; }
+.medical-section-title {
+  font-family: Georgia, serif;
+  font-weight: normal;
+  font-size: 14px;
+  color: #7A7368;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin: 0 0 8px 0;
+  font-family: -apple-system, sans-serif;
+  font-weight: 700;
+}
+
+.medical-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.medical-tag {
+  padding: 5px 12px;
+  background: #F6E2DA;
+  color: #A8492F;
+  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.medical-text {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #5C554A;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .add-person-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Dark mode */
+html[data-theme="dark"] .add-person-form { border-top-color: #3A3531; }
+html[data-theme="dark"] .add-person-heading { color: #E8E4DD; }
+html[data-theme="dark"] .add-person-help { color: #7A7368; }
+html[data-theme="dark"] .page-meta { color: #A8D5A8; }
+
+html[data-theme="dark"] .medical-profile {
+  background: #242220;
+  border-color: #3A3531;
+}
+html[data-theme="dark"] .medical-profile-summary {
+  background: #1F1D1A;
+  color: #E8E4DD;
+}
+html[data-theme="dark"] .medical-chip { background: #1F1D1A; }
+html[data-theme="dark"] .medical-chip-value { color: #E8E4DD; }
+html[data-theme="dark"] .medical-chip-label { color: #9A9385; }
+html[data-theme="dark"] .medical-section-title { color: #9A9385; }
+html[data-theme="dark"] .medical-tag { background: #352320; color: #E8A08B; }
+html[data-theme="dark"] .medical-text { color: #B8B2A7; }

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ person.name }} — Family Care{% endblock %}
+
+{% block content %}
+
+<nav class="dashboard-nav">
+  <div class="navbar-logo">Family Care</div>
+  <div style="display: flex; gap: 10px;">
+    <a href="{{ url_for('dashboard', elderly_id=elderly_id) }}" class="logout-button button-link">← Back to Dashboard</a>
+    <a href="{{ url_for('logout') }}" class="logout-button button-link">Log Out</a>
+  </div>
+</nav>
+
+<div class="page" style="max-width: 720px;">
+  <div class="page-header" style="display: block;">
+    <h1 class="page-title">Edit profile</h1>
+    <p class="page-subtitle">{{ person.name }}</p>
+  </div>
+
+  <div class="input-card">
+    <form method="POST" action="{{ url_for('edit_profile', elderly_id=elderly_id) }}">
+
+      <div class="input-row">
+        <div class="input-field">
+          <label>Full name</label>
+          <input type="text" name="name" value="{{ person.name or '' }}" minlength="2" required>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-field">
+          <label>Age</label>
+          <input type="number" name="age" min="0" max="120" value="{{ person.age or '' }}">
+        </div>
+        <div class="input-field">
+          <label>Gender</label>
+          <select name="gender" class="login-input" style="margin-bottom: 0;">
+            <option value="">—</option>
+            <option value="Male"   {% if person.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option value="Female" {% if person.gender == 'Female' %}selected{% endif %}>Female</option>
+            <option value="Other"  {% if person.gender == 'Other' %}selected{% endif %}>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-field">
+          <label>Relationship</label>
+          <input type="text" name="relationship" value="{{ person.relationship or '' }}"
+                 placeholder="e.g. Mother, Grandfather">
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-field">
+          <label>Height (cm)</label>
+          <input type="number" name="height_cm" min="30" max="250" value="{{ person.height_cm or '' }}">
+        </div>
+        <div class="input-field">
+          <label>Weight (kg)</label>
+          <input type="number" name="weight_kg" step="0.1" min="5" max="300" value="{{ person.weight_kg or '' }}">
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-field">
+          <label>Medical conditions (comma-separated)</label>
+          <input type="text" name="medical_conditions"
+                 value="{{ person.medical_conditions or '' }}"
+                 placeholder="e.g. Diabetes, High blood pressure"
+                 maxlength="1000">
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-field">
+          <label>Previous hospitalizations</label>
+          <textarea name="previous_hospitalizations"
+                    class="add-person-textarea"
+                    placeholder="e.g. 2019 — knee surgery; 2022 — heart checkup"
+                    maxlength="1000" rows="3">{{ person.previous_hospitalizations or '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="edit-actions">
+        <a href="{{ url_for('dashboard', elderly_id=elderly_id) }}" class="logout-button button-link">Cancel</a>
+        <button class="submit-button" type="submit">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

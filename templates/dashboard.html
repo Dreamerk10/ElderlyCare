@@ -26,10 +26,16 @@
       <div class="avatar">{{ initial }}</div>
       <div>
         <h1 class="page-title">{{ person_name }}</h1>
+        {% if person_meta %}
+          <p class="page-meta">{{ person_meta }}</p>
+        {% endif %}
         <p class="page-subtitle">Daily activity monitor — last 30 days</p>
       </div>
     </div>
-    <button class="download-button" onclick="window.print()">📄 Download Report</button>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <a href="{{ url_for('edit_profile', elderly_id=elderly_id) }}" class="download-button button-link">✎ Edit Profile</a>
+      <button class="download-button" onclick="window.print()">📄 Download Report</button>
+    </div>
   </div>
 
   <div class="stat-row">
@@ -54,6 +60,55 @@
       <div class="stat-value">{{ avg_sleep }}h</div>
     </div>
   </div>
+
+  {% if has_medical_history %}
+    <details class="medical-profile" open>
+      <summary class="medical-profile-summary">
+        <span class="medical-profile-title">Medical profile</span>
+        <span class="medical-profile-toggle">›</span>
+      </summary>
+      <div class="medical-profile-body">
+        <div class="medical-meta-row">
+          {% if height_cm %}
+            <div class="medical-chip">
+              <span class="medical-chip-label">Height</span>
+              <span class="medical-chip-value">{{ height_cm }} cm</span>
+            </div>
+          {% endif %}
+          {% if weight_kg %}
+            <div class="medical-chip">
+              <span class="medical-chip-label">Weight</span>
+              <span class="medical-chip-value">{{ weight_kg }} kg</span>
+            </div>
+          {% endif %}
+          {% if bmi %}
+            <div class="medical-chip">
+              <span class="medical-chip-label">BMI</span>
+              <span class="medical-chip-value">{{ bmi }}</span>
+            </div>
+          {% endif %}
+        </div>
+
+        {% if conditions %}
+          <div class="medical-section">
+            <h4 class="medical-section-title">Medical conditions</h4>
+            <div class="medical-tags">
+              {% for c in conditions %}
+                <span class="medical-tag">{{ c }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if previous_hospitalizations %}
+          <div class="medical-section">
+            <h4 class="medical-section-title">Previous hospitalizations</h4>
+            <p class="medical-text">{{ previous_hospitalizations }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </details>
+  {% endif %}
 
   <div class="dashboard-layout">
     <aside class="sidebar">

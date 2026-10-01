@@ -78,7 +78,9 @@
       </label>
       <select id="elderlySelect" class="login-input">
         {% for p in elderly_people %}
-          <option value="{{ p.id }}">{{ p.name }}</option>
+          <option value="{{ p.id }}">
+            {{ p.name }}{% if p.age %} ({{ p.age }}{% if p.gender %}, {{ p.gender }}{% endif %}){% elif p.gender %} ({{ p.gender }}){% endif %}
+          </option>
         {% endfor %}
       </select>
     </div>

@@ -15,7 +15,7 @@
   </div>
 
   <div class="split-form-side">
-    <div class="login-card" style="max-width: 420px;">
+    <div class="login-card" style="max-width: 500px;">
       <h1 class="login-title">Family members</h1>
       <p class="login-subtitle">Select a person to view their dashboard</p>
 
@@ -32,7 +32,18 @@
           <div class="picker-person-row">
             <a href="{{ url_for('dashboard', elderly_id=person.id) }}"
                class="picker-person-button">
-              {{ person.name }}
+              <span class="picker-person-info">
+                <span class="picker-person-name">{{ person.name }}</span>
+                {% set meta = [] %}
+                {% if person.age %}{% set _ = meta.append(person.age ~ ' yrs') %}{% endif %}
+                {% if person.gender %}{% set _ = meta.append(person.gender) %}{% endif %}
+                {% if person.relationship %}{% set _ = meta.append(person.relationship) %}{% endif %}
+                {% if person.height_cm %}{% set _ = meta.append(person.height_cm ~ ' cm') %}{% endif %}
+                {% if person.weight_kg %}{% set _ = meta.append(person.weight_kg ~ ' kg') %}{% endif %}
+                {% if meta %}
+                  <span class="picker-person-meta">{{ meta|join(' · ') }}</span>
+                {% endif %}
+              </span>
             </a>
             <form method="POST"
                   action="{{ url_for('remove_elderly', elderly_id=person.id) }}"
@@ -44,10 +55,44 @@
         {% endfor %}
       {% endif %}
 
-      <form method="POST" action="{{ url_for('add_elderly') }}" style="margin-top: 24px;">
+      <form method="POST" action="{{ url_for('add_elderly') }}" class="add-person-form">
+        <h3 class="add-person-heading">Add a family member</h3>
+        <p class="add-person-help">Only the name is required. Fill in as much as you have.</p>
+
         <input class="login-input" type="text" name="name"
-               placeholder="Add a family member's name" minlength="2" required>
-        <button class="login-button" type="submit">Add</button>
+               placeholder="Full name" minlength="2" required>
+
+        <div class="add-person-row">
+          <input class="login-input" type="number" name="age"
+                 placeholder="Age" min="0" max="120">
+          <select class="login-input" name="gender">
+            <option value="">Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <input class="login-input" type="text" name="relationship"
+               placeholder="Relationship (e.g. Mother, Grandfather)">
+
+        <div class="add-person-row">
+          <input class="login-input" type="number" name="height_cm"
+                 placeholder="Height (cm)" min="30" max="250">
+          <input class="login-input" type="number" name="weight_kg" step="0.1"
+                 placeholder="Weight (kg)" min="5" max="300">
+        </div>
+
+        <label class="add-person-label">Medical conditions (comma-separated)</label>
+        <input class="login-input" type="text" name="medical_conditions"
+               placeholder="e.g. Diabetes, High blood pressure" maxlength="1000">
+
+        <label class="add-person-label">Previous hospitalizations (optional)</label>
+        <textarea class="login-input add-person-textarea" name="previous_hospitalizations"
+                  placeholder="e.g. 2019 — knee surgery; 2022 — heart checkup"
+                  maxlength="1000" rows="3"></textarea>
+
+        <button class="login-button" type="submit">Add to my family</button>
       </form>
 
       <a href="{{ url_for('logout') }}" class="back-link button-link">← Log out</a>

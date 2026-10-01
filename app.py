@@ -3,7 +3,8 @@ Family Care — Flask application.
 
 Full app: home, auth, picker, dashboard, doctors, share report, sensor intake,
 transparency page, phone accelerometer, simulated wearable integration,
-custom error pages, rate limiting, and elderly-person removal.
+custom error pages, rate limiting, elderly-person removal, and extended
+medical profiles.
 """
 
 from flask import (
@@ -90,8 +91,28 @@ def get_lan_ip():
 
 
 # ============================================================
-# Wearable device columns (auto-migration)
+# Auto-migrations for tables that gained columns over time
 # ============================================================
+
+def _ensure_elderly_columns():
+    """Add profile columns to elderly_people if they aren't there yet."""
+    existing = {r['name'] for r in query_all("PRAGMA table_info(elderly_people)")}
+    migrations = [
+        ('age',                       'INTEGER'),
+        ('gender',                    'TEXT'),
+        ('relationship',              'TEXT'),
+        ('height_cm',                 'INTEGER'),
+        ('weight_kg',                 'REAL'),
+        ('medical_conditions',        'TEXT'),
+        ('previous_hospitalizations', 'TEXT'),
+    ]
+    for col, typ in migrations:
+        if col not in existing:
+            try:
+                execute(f"ALTER TABLE elderly_people ADD COLUMN {col} {typ}")
+            except Exception:
+                pass
+
 
 def _ensure_device_columns():
     existing = {r['name'] for r in query_all("PRAGMA table_info(devices)")}
@@ -113,7 +134,9 @@ def _ensure_device_columns():
     except Exception:
         pass
 
+
 _ensure_device_columns()
+_ensure_elderly_columns()
 
 
 # ============================================================
@@ -166,7 +189,6 @@ def _stop_wearable(device_id):
 
 
 def _stop_all_wearables_for_elderly(elderly_id):
-    """Stop any background wearable threads targeting this elderly person."""
     devices = query_all(
         'SELECT id FROM devices WHERE elderlyId = ? AND brand IS NOT NULL',
         (elderly_id,)
@@ -275,7 +297,7 @@ def logout():
 
 
 # ============================================================
-# Picker
+# Picker + elderly profile
 # ============================================================
 
 @app.route('/picker')
@@ -285,7 +307,9 @@ def picker():
         return guard
 
     people = query_all("""
-        SELECT elderly_people.id, elderly_people.name
+        SELECT elderly_people.id, elderly_people.name,
+               elderly_people.age, elderly_people.gender, elderly_people.relationship,
+               elderly_people.height_cm, elderly_people.weight_kg
         FROM elderly_people
         JOIN user_elderly_access ON elderly_people.id = user_elderly_access.elderlyId
         WHERE user_elderly_access.userId = ?
@@ -295,34 +319,161 @@ def picker():
     return render_template('picker.html', people=people)
 
 
+def _validate_elderly_form(form):
+    """
+    Parse + validate the elderly person profile form.
+    Returns (errors:list, values:dict) with all 8 profile fields.
+    """
+    errors = []
+    values = {}
+
+    # Name (required, 2+ chars)
+    name = (form.get('name') or '').strip()
+    if len(name) < 2:
+        errors.append('Name must be at least 2 characters.')
+    values['name'] = name or None
+
+    # Age (optional, 0-120 integer)
+    age_raw = (form.get('age') or '').strip()
+    if age_raw:
+        try:
+            age = int(age_raw)
+            if not (0 <= age <= 120):
+                errors.append('Age must be between 0 and 120.')
+            values['age'] = age
+        except ValueError:
+            errors.append('Age must be a whole number.')
+            values['age'] = None
+    else:
+        values['age'] = None
+
+    # Gender (optional, one of three values)
+    gender = (form.get('gender') or '').strip() or None
+    values['gender'] = gender if gender in ('Male', 'Female', 'Other') else None
+
+    # Relationship (optional, free text)
+    values['relationship'] = (form.get('relationship') or '').strip() or None
+
+    # Height in cm (optional, 30-250 integer)
+    height_raw = (form.get('height_cm') or '').strip()
+    if height_raw:
+        try:
+            height = int(height_raw)
+            if not (30 <= height <= 250):
+                errors.append('Height must be between 30 and 250 cm.')
+            values['height_cm'] = height
+        except ValueError:
+            errors.append('Height must be a whole number (in cm).')
+            values['height_cm'] = None
+    else:
+        values['height_cm'] = None
+
+    # Weight in kg (optional, 5-300, allows decimals)
+    weight_raw = (form.get('weight_kg') or '').strip()
+    if weight_raw:
+        try:
+            weight = float(weight_raw)
+            if not (5 <= weight <= 300):
+                errors.append('Weight must be between 5 and 300 kg.')
+            values['weight_kg'] = weight
+        except ValueError:
+            errors.append('Weight must be a number (in kg).')
+            values['weight_kg'] = None
+    else:
+        values['weight_kg'] = None
+
+    # Medical conditions (optional, free text, max 1000 chars)
+    conditions = (form.get('medical_conditions') or '').strip() or None
+    if conditions and len(conditions) > 1000:
+        errors.append('Medical conditions list is too long (max 1000 characters).')
+        conditions = conditions[:1000]
+    values['medical_conditions'] = conditions
+
+    # Previous hospitalizations (optional, free text, max 1000 chars)
+    hospital = (form.get('previous_hospitalizations') or '').strip() or None
+    if hospital and len(hospital) > 1000:
+        errors.append('Hospitalization history is too long (max 1000 characters).')
+        hospital = hospital[:1000]
+    values['previous_hospitalizations'] = hospital
+
+    return errors, values
+
+
 @app.route('/add-elderly', methods=['POST'])
 def add_elderly():
     guard = login_required()
     if guard:
         return guard
 
-    name = (request.form.get('name') or '').strip()
-    if len(name) < 2:
-        flash('Name must be at least 2 characters.', 'error')
+    errors, values = _validate_elderly_form(request.form)
+    if errors:
+        flash(' '.join(errors), 'error')
         return redirect(url_for('picker'))
 
-    elderly_id = execute('INSERT INTO elderly_people (name) VALUES (?)', (name,))
+    elderly_id = execute("""
+        INSERT INTO elderly_people
+            (name, age, gender, relationship, height_cm, weight_kg,
+             medical_conditions, previous_hospitalizations)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        values['name'], values['age'], values['gender'], values['relationship'],
+        values['height_cm'], values['weight_kg'],
+        values['medical_conditions'], values['previous_hospitalizations']
+    ))
+
     execute(
         'INSERT INTO user_elderly_access (userId, elderlyId) VALUES (?, ?)',
         (current_user_id(), elderly_id)
     )
-    flash(f'Added {name} to your family list.', 'success')
+    flash(f'Added {values["name"]} to your family list.', 'success')
     return redirect(url_for('picker'))
+
+
+@app.route('/edit-profile/<int:elderly_id>', methods=['GET', 'POST'])
+def edit_profile(elderly_id):
+    guard = login_required()
+    if guard:
+        return guard
+
+    if not user_can_see(current_user_id(), elderly_id):
+        abort(403)
+
+    person = query_one('SELECT * FROM elderly_people WHERE id = ?', (elderly_id,))
+    if not person:
+        abort(404)
+
+    if request.method == 'GET':
+        return render_template('edit_profile.html',
+                               elderly_id=elderly_id,
+                               person=person)
+
+    errors, values = _validate_elderly_form(request.form)
+    if errors:
+        flash(' '.join(errors), 'error')
+        return redirect(url_for('edit_profile', elderly_id=elderly_id))
+
+    execute("""
+        UPDATE elderly_people
+        SET name = ?, age = ?, gender = ?, relationship = ?,
+            height_cm = ?, weight_kg = ?,
+            medical_conditions = ?, previous_hospitalizations = ?
+        WHERE id = ?
+    """, (
+        values['name'], values['age'], values['gender'], values['relationship'],
+        values['height_cm'], values['weight_kg'],
+        values['medical_conditions'], values['previous_hospitalizations'],
+        elderly_id
+    ))
+    flash('Profile updated.', 'success')
+    return redirect(url_for('dashboard', elderly_id=elderly_id))
 
 
 @app.route('/remove-elderly/<int:elderly_id>', methods=['POST'])
 def remove_elderly(elderly_id):
     """
     Remove a family member from the current user's list.
-
-    If this was the last user linked to that elderly person, deletes the
-    elderly person and all their related data (logs, devices, shares).
-    Otherwise just removes this user's access link.
+    If this was the last user linked, deletes the elderly person
+    and all their related data.
     """
     guard = login_required()
     if guard:
@@ -350,7 +501,6 @@ def remove_elderly(elderly_id):
     )
 
     if remaining['c'] == 0:
-        # Last user gone — clean up everything (order matters for FK constraints)
         _stop_all_wearables_for_elderly(elderly_id)
         execute('DELETE FROM report_shares WHERE elderlyId = ?', (elderly_id,))
         execute('DELETE FROM devices WHERE elderlyId = ?', (elderly_id,))
@@ -426,15 +576,47 @@ def dashboard(elderly_id):
     avg_sleep = round(sum(a['sleepHours'] for a in alerts) / total, 1) if total else 0.0
     initial = person['name'][0].upper() if person['name'] else '?'
 
+    # Compact meta line: "72 years · Female · Mother"
+    meta_parts = []
+    if person.get('age'):
+        meta_parts.append(f"{person['age']} years")
+    if person.get('gender'):
+        meta_parts.append(person['gender'])
+    if person.get('relationship'):
+        meta_parts.append(person['relationship'])
+    person_meta = ' · '.join(meta_parts)
+
+    # BMI from height + weight (if both present)
+    bmi = None
+    if person.get('height_cm') and person.get('weight_kg'):
+        h_m = person['height_cm'] / 100
+        bmi = round(person['weight_kg'] / (h_m * h_m), 1)
+
+    # Split medical conditions on commas for nicer display
+    conditions_raw = person.get('medical_conditions') or ''
+    conditions = [c.strip() for c in conditions_raw.split(',') if c.strip()]
+
+    has_medical_history = bool(
+        conditions or person.get('previous_hospitalizations')
+        or person.get('height_cm') or person.get('weight_kg')
+    )
+
     return render_template(
         'dashboard.html',
         elderly_id=elderly_id,
         person_name=person['name'],
+        person_meta=person_meta,
         initial=initial,
         alerts=alerts,
         unusual_count=unusual_count,
         avg_activity=avg_activity,
         avg_sleep=avg_sleep,
+        height_cm=person.get('height_cm'),
+        weight_kg=person.get('weight_kg'),
+        bmi=bmi,
+        conditions=conditions,
+        previous_hospitalizations=person.get('previous_hospitalizations'),
+        has_medical_history=has_medical_history,
     )
 
 
@@ -625,7 +807,8 @@ def connect_wearable():
         return guard
 
     people = query_all("""
-        SELECT elderly_people.id, elderly_people.name
+        SELECT elderly_people.id, elderly_people.name,
+               elderly_people.age, elderly_people.gender
         FROM elderly_people
         JOIN user_elderly_access ON elderly_people.id = user_elderly_access.elderlyId
         WHERE user_elderly_access.userId = ?
@@ -1074,8 +1257,11 @@ def forbidden(e):
 def server_error(e):
     try:
         from db import get_conn
-        with get_conn() as conn:
-            conn.rollback()
+        conn = get_conn()
+        try:
+            conn.execute('ROLLBACK')
+        finally:
+            conn.close()
     except Exception:
         pass
     return render_template('errors/500.html'), 500
