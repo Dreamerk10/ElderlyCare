@@ -11,8 +11,9 @@
   </div>
 </nav>
 
-<div class="page" style="max-width: 720px;">
-  <div class="page-header" style="display: block;">
+<div style="max-width: 720px; margin: 40px auto; padding: 0 24px;">
+
+  <div style="margin-bottom: 32px;">
     <h1 class="page-title">Edit profile</h1>
     <p class="page-subtitle">{{ person.name }}</p>
   </div>
@@ -21,7 +22,7 @@
     <form method="POST" action="{{ url_for('edit_profile', elderly_id=elderly_id) }}">
 
       <div class="input-row">
-        <div class="input-field">
+        <div class="input-field" style="min-width: 100%;">
           <label>Full name</label>
           <input type="text" name="name" value="{{ person.name or '' }}" minlength="2" required>
         </div>
@@ -30,7 +31,7 @@
       <div class="input-row">
         <div class="input-field">
           <label>Age</label>
-          <input type="number" name="age" min="0" max="120" value="{{ person.age or '' }}">
+          <input type="number" name="age" min="0" max="120" value="{{ person.age if person.age is not none else '' }}">
         </div>
         <div class="input-field">
           <label>Gender</label>
@@ -44,7 +45,7 @@
       </div>
 
       <div class="input-row">
-        <div class="input-field">
+        <div class="input-field" style="min-width: 100%;">
           <label>Relationship</label>
           <input type="text" name="relationship" value="{{ person.relationship or '' }}"
                  placeholder="e.g. Mother, Grandfather">
@@ -54,16 +55,16 @@
       <div class="input-row">
         <div class="input-field">
           <label>Height (cm)</label>
-          <input type="number" name="height_cm" min="30" max="250" value="{{ person.height_cm or '' }}">
+          <input type="number" name="height_cm" min="30" max="250" value="{{ person.height_cm if person.height_cm is not none else '' }}">
         </div>
         <div class="input-field">
           <label>Weight (kg)</label>
-          <input type="number" name="weight_kg" step="0.1" min="5" max="300" value="{{ person.weight_kg or '' }}">
+          <input type="number" name="weight_kg" step="0.1" min="5" max="300" value="{{ person.weight_kg if person.weight_kg is not none else '' }}">
         </div>
       </div>
 
       <div class="input-row">
-        <div class="input-field">
+        <div class="input-field" style="min-width: 100%;">
           <label>Medical conditions (comma-separated)</label>
           <input type="text" name="medical_conditions"
                  value="{{ person.medical_conditions or '' }}"
@@ -73,7 +74,7 @@
       </div>
 
       <div class="input-row">
-        <div class="input-field">
+        <div class="input-field" style="min-width: 100%;">
           <label>Previous hospitalizations</label>
           <textarea name="previous_hospitalizations"
                     class="add-person-textarea"
