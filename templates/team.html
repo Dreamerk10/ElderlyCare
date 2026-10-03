@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}The Team — Family Care{% endblock %}
+
+{% block content %}
+
+<nav class="navbar">
+  <div class="navbar-logo">Family Care</div>
+  <div class="nav-links">
+    <a href="{{ url_for('home') }}" class="nav-text-link">← Back to home</a>
+    {% if session.user_id %}
+      <a href="{{ url_for('picker') }}" class="navbar-button button-link">Dashboard</a>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="navbar-button button-link">Log In</a>
+    {% endif %}
+  </div>
+</nav>
+
+<div class="page-centered" style="--page-width: 1000px;">
+
+  <div style="text-align: center; margin-bottom: 44px;">
+    <div class="team-hero-tag">The team</div>
+    <h1 class="team-hero-title">Five people, one product</h1>
+    <p class="team-hero-sub">
+      How we divided database, backend, and frontend work — and why each
+      part of the project has a clear owner.
+    </p>
+  </div>
+
+  <!-- ============ TEAM CARDS ============ -->
+  <div class="team-grid">
+
+    <div class="team-card team-card-leader">
+      <div class="team-avatar" style="background: linear-gradient(135deg, #8B7BA8 0%, #5F4D7E 100%);">L</div>
+      <div class="team-role-tag">Leader · Database & AI</div>
+      <div class="team-name">Team Lead</div>
+      <p class="team-desc">
+        Owns the database schema, the anomaly-detection math, and the seed data
+        that powers the demo. Every route and every page ultimately reads from
+        or writes to the code this person wrote.
+      </p>
+      <div class="team-files">
+        <span class="team-file-chip">db.py</span>
+        <span class="team-file-chip">anomaly.py</span>
+        <span class="team-file-chip">scripts/</span>
+      </div>
+    </div>
+
+    <div class="team-card">
+      <div class="team-avatar" style="background: linear-gradient(135deg, #6B8EB0 0%, #3F6288 100%);">A</div>
+      <div class="team-role-tag">Backend · Auth & People</div>
+      <div class="team-name">Backend A</div>
+      <p class="team-desc">
+        Login, signup, session handling, password hashing, and the picker flow.
+        Owns every route that decides "who is this user and who can they see?"
+      </p>
+      <div class="team-files">
+        <span class="team-file-chip">app.py · auth routes</span>
+      </div>
+    </div>
+
+    <div class="team-card">
+      <div class="team-avatar" style="background: linear-gradient(135deg, #6B8F71 0%, #38523F 100%);">B</div>
+      <div class="team-role-tag">Backend · Monitoring</div>
+      <div class="team-name">Backend B</div>
+      <p class="team-desc">
+        Dashboard, add/edit/delete day, doctors, share reports, wearable and
+        sensor intake. Owns the routes that run after a user has picked a person.
+      </p>
+      <div class="team-files">
+        <span class="team-file-chip">app.py · monitoring routes</span>
+      </div>
+    </div>
+
+    <div class="team-card">
+      <div class="team-avatar" style="background: linear-gradient(135deg, #D97A5F 0%, #A8492F 100%);">C</div>
+      <div class="team-role-tag">Frontend · Templates & CSS</div>
+      <div class="team-name">Frontend A</div>
+      <p class="team-desc">
+        Every HTML template, all styling, dark mode, responsive layout, and
+        the print-friendly report format. The entire visual identity of the app.
+      </p>
+      <div class="team-files">
+        <span class="team-file-chip">templates/</span>
+        <span class="team-file-chip">style.css</span>
+      </div>
+    </div>
+
+    <div class="team-card">
+      <div class="team-avatar" style="background: linear-gradient(135deg, #A8D5A8 0%, #6B8F71 100%);">D</div>
+      <div class="team-role-tag">Frontend · JavaScript</div>
+      <div class="team-name">Frontend B</div>
+      <p class="team-desc">
+        Charts, the mobile sidebar drawer, dark mode toggle, phone accelerometer
+        logic, and the wearable connection flow. All client-side interactivity.
+      </p>
+      <div class="team-files">
+        <span class="team-file-chip">app.js</span>
+        <span class="team-file-chip">sensor.js</span>
+        <span class="team-file-chip">wearable.js</span>
+        <span class="team-file-chip">theme.js</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ WHY THIS SPLIT ============ -->
+  <section class="explain-block" style="margin-top: 40px;">
+    <h2 class="explain-heading">
+      <span class="section-header-icon">🧩</span>
+      Why this split
+    </h2>
+    <p class="explain-text">
+      Backend A and Backend B are doing the same kind of work — writing Flask
+      routes — so they can review each other's code and share patterns.
+      Frontend A and Frontend B are similar — they're the two halves of
+      "what the user sees." The leader owns the pieces that touch everything
+      else: the schema and the detection algorithm, because a bug in either
+      of those surfaces in every other part of the app.
+    </p>
+  </section>
+
+  <section class="explain-block">
+    <h2 class="explain-heading">
+      <span class="section-header-icon">📚</span>
+      What each person had to learn
+    </h2>
+    <div class="team-learn-grid">
+      <div class="team-learn-card">
+        <div class="team-learn-title">Leader</div>
+        <ul class="team-learn-list">
+          <li>SQL fundamentals — SELECT, JOIN, COUNT</li>
+          <li>Relational database design + foreign keys</li>
+          <li>Standard deviation, z-scores, anomaly math</li>
+        </ul>
+      </div>
+      <div class="team-learn-card">
+        <div class="team-learn-title">Backend</div>
+        <ul class="team-learn-list">
+          <li>Flask routes and sessions</li>
+          <li>Form handling and JSON responses</li>
+          <li>Password hashing with Werkzeug</li>
+        </ul>
+      </div>
+      <div class="team-learn-card">
+        <div class="team-learn-title">Frontend</div>
+        <ul class="team-learn-list">
+          <li>Jinja2 templating</li>
+          <li>CSS grid, flex, and responsive design</li>
+          <li>JavaScript fetch(), Chart.js, event listeners</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="story-cta" style="margin-top: 40px;">
+    <h2 class="story-cta-title">Want to see the result?</h2>
+    <p class="story-cta-text">
+      Every one of these five roles comes together in the demo you can log into right now.
+    </p>
+    <div class="story-cta-actions">
+      <a href="{{ url_for('login') }}" class="hero-v2-primary">Log in to demo</a>
+      <a href="{{ url_for('how_it_works_public') }}" class="hero-v2-secondary">How detection works →</a>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

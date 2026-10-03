@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Meet Kamla — Our Story{% endblock %}
+
+{% block content %}
+
+<nav class="navbar">
+  <div class="navbar-logo">Family Care</div>
+  <div class="nav-links">
+    <a href="{{ url_for('home') }}" class="nav-text-link">← Back to home</a>
+    {% if session.user_id %}
+      <a href="{{ url_for('picker') }}" class="navbar-button button-link">Dashboard</a>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="navbar-button button-link">Log In</a>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- ============ STORY HERO ============ -->
+<section class="story-hero">
+  <div class="story-hero-inner">
+    <div class="story-hero-avatar">K</div>
+    <div class="story-hero-text">
+      <div class="story-hero-tag">Our story</div>
+      <h1 class="story-hero-title">Meet Kamla</h1>
+      <p class="story-hero-sub">
+        She lives alone in Naya Raipur. Her daughter works in Bengaluru.
+        Her son calls every Sunday. She is 72, and until recently,
+        no one could tell the difference between "she's fine" and
+        "she hasn't left her bed in three days" over a phone call.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="page-centered" style="--page-width: 900px;">
+
+  <!-- ============ THE PROBLEM ============ -->
+  <section class="story-section">
+    <h2 class="story-section-title">The problem nobody talks about</h2>
+    <p class="story-text">
+      Most families don't fail to check in because they don't care — they
+      fail because life gets in the way, and a weekly phone call simply
+      isn't enough to notice the slow signals of a health decline. By the
+      time something is obvious enough to notice in a conversation, it may
+      have been building for weeks.
+    </p>
+
+    <div class="story-stat-grid">
+      <div class="story-stat">
+        <div class="story-stat-value">1 in 5</div>
+        <div class="story-stat-label">elderly people in India live alone or mostly alone</div>
+      </div>
+      <div class="story-stat">
+        <div class="story-stat-value">3-4 days</div>
+        <div class="story-stat-label">average time before a family notices a serious change</div>
+      </div>
+      <div class="story-stat">
+        <div class="story-stat-value">Not the fall</div>
+        <div class="story-stat-label">it's the missed medication, the skipped meals — the signals before it</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ A DAY IN HER LIFE ============ -->
+  <section class="story-section">
+    <h2 class="story-section-title">A day in Kamla's life</h2>
+    <p class="story-text" style="margin-bottom: 26px;">
+      Not dramatic. Just quiet. And this is exactly why changes go unnoticed.
+    </p>
+
+    <div class="story-timeline">
+      <div class="story-timeline-item">
+        <div class="story-timeline-time">6:30 AM</div>
+        <div class="story-timeline-dot"></div>
+        <div class="story-timeline-body">
+          <div class="story-timeline-title">Wakes up</div>
+          <div class="story-timeline-text">Usually around 6–7 AM. This is her body's own clock — no alarm.</div>
+        </div>
+      </div>
+      <div class="story-timeline-item">
+        <div class="story-timeline-time">8:15 AM</div>
+        <div class="story-timeline-dot"></div>
+        <div class="story-timeline-body">
+          <div class="story-timeline-title">Breakfast + morning medicine</div>
+          <div class="story-timeline-text">Two tablets with tea. She has a small tin with the week's tablets counted out.</div>
+        </div>
+      </div>
+      <div class="story-timeline-item">
+        <div class="story-timeline-time">10:00 AM</div>
+        <div class="story-timeline-dot"></div>
+        <div class="story-timeline-body">
+          <div class="story-timeline-title">Chores + garden</div>
+          <div class="story-timeline-text">Sweeping, watering tulsi, walking to the gate and back. Around 100 steps around the house on a good day.</div>
+        </div>
+      </div>
+      <div class="story-timeline-item">
+        <div class="story-timeline-time">1:30 PM</div>
+        <div class="story-timeline-dot"></div>
+        <div class="story-timeline-body">
+          <div class="story-timeline-title">Lunch + nap</div>
+          <div class="story-timeline-text">Simple home food. Long nap on most days.</div>
+        </div>
+      </div>
+      <div class="story-timeline-item">
+        <div class="story-timeline-time">5:00 PM</div>
+        <div class="story-timeline-dot"></div>
+        <div class="story-timeline-body">
+          <div class="story-timeline-title">Evening walk + call from daughter</div>
+          <div class="story-timeline-text">She walks to the corner and back. Ten minutes. Her daughter calls on her way home from work.</div>
+        </div>
+      </div>
+      <div class="story-timeline-item">
+        <div class="story-timeline-time">9:30 PM</div>
+        <div class="story-timeline-dot"></div>
+        <div class="story-timeline-body">
+          <div class="story-timeline-title">Sleep</div>
+          <div class="story-timeline-text">Around 7 hours on average. Wakes 1–2 times during the night.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="story-timeline-item story-timeline-bad">
+      <div class="story-timeline-time">Day 22</div>
+      <div class="story-timeline-dot story-timeline-dot-bad"></div>
+      <div class="story-timeline-body">
+        <div class="story-timeline-title">What a bad day looks like</div>
+        <div class="story-timeline-text">
+          No morning walk. Slept until 11 AM. Skipped lunch. Only 15 movements
+          all day instead of 100+. Woke up five times in the night.
+          On a phone call, she might say "I'm fine, don't worry."
+          The data says something else.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WHAT HER FAMILY WORRIED ABOUT ============ -->
+  <section class="story-section">
+    <h2 class="story-section-title">What her family worried about</h2>
+
+    <div class="story-fears">
+      <div class="story-fear">
+        <div class="story-fear-icon">📞</div>
+        <div class="story-fear-text">
+          "She always says she's fine. How do we know if she's actually okay
+          or just not wanting to worry us?"
+        </div>
+      </div>
+      <div class="story-fear">
+        <div class="story-fear-icon">🕰️</div>
+        <div class="story-fear-text">
+          "We call every Sunday. If something happened on Monday, we'd find
+          out six days later."
+        </div>
+      </div>
+      <div class="story-fear">
+        <div class="story-fear-icon">😔</div>
+        <div class="story-fear-text">
+          "By the time something's obvious — a fall, a hospital visit —
+          it's already serious."
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WHAT THEY SEE NOW ============ -->
+  <section class="story-section">
+    <h2 class="story-section-title">What they see now</h2>
+    <p class="story-text" style="margin-bottom: 24px;">
+      Every day, the system quietly compares Kamla's activity against her own
+      recent baseline. When something looks meaningfully different — not just
+      a bad night, but a real deviation — her family gets a flag.
+    </p>
+
+    <div class="story-mockup">
+      <div class="story-mockup-top">
+        <div class="story-mockup-avatar">K</div>
+        <div>
+          <div class="story-mockup-name">Kamla Devi</div>
+          <div class="story-mockup-sub">72 years · Female · Mother</div>
+        </div>
+        <div class="story-mockup-live">
+          <span class="story-mockup-live-dot"></span> Live
+        </div>
+      </div>
+
+      <div class="story-mockup-alert">
+        <div class="story-mockup-alert-icon">⚠️</div>
+        <div>
+          <div class="story-mockup-alert-title">2 unusual days detected</div>
+          <div class="story-mockup-alert-sub">Day 10 and Day 22 — both flagged by activity + sleep drop</div>
+        </div>
+      </div>
+
+      <div class="story-mockup-stats">
+        <div class="story-mockup-stat">
+          <div class="story-mockup-stat-label">Days tracked</div>
+          <div class="story-mockup-stat-value">30</div>
+        </div>
+        <div class="story-mockup-stat story-mockup-stat-warn">
+          <div class="story-mockup-stat-label">Unusual</div>
+          <div class="story-mockup-stat-value">2</div>
+        </div>
+        <div class="story-mockup-stat">
+          <div class="story-mockup-stat-label">Avg sleep</div>
+          <div class="story-mockup-stat-value">7.0h</div>
+        </div>
+      </div>
+
+      <div class="story-mockup-quote">
+        "I got a notification on a Tuesday morning. I would never have
+        known from a phone call. I called her, and she admitted she'd
+        been feeling off for two days. We got her to a doctor."
+        <div class="story-mockup-attribution">— Priya, Kamla's daughter</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ THE DIFFERENCE ============ -->
+  <section class="story-section">
+    <h2 class="story-section-title">The difference</h2>
+    <div class="story-compare">
+      <div class="story-compare-col story-compare-before">
+        <div class="story-compare-label">Before</div>
+        <div class="story-compare-item">Weekly phone calls</div>
+        <div class="story-compare-item">Relying on "I'm fine"</div>
+        <div class="story-compare-item">Noticing changes by chance</div>
+        <div class="story-compare-item">Reacting after the fact</div>
+      </div>
+      <div class="story-compare-col story-compare-after">
+        <div class="story-compare-label">With Family Care</div>
+        <div class="story-compare-item">Daily signal, without needing to call</div>
+        <div class="story-compare-item">Objective change detection</div>
+        <div class="story-compare-item">Alerts the moment it matters</div>
+        <div class="story-compare-item">Acting before it becomes serious</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="story-cta">
+    <h2 class="story-cta-title">Want to see this in action?</h2>
+    <p class="story-cta-text">
+      The system is live. Log in with the demo account and see Kamla's
+      actual dashboard, including the two flagged days.
+    </p>
+    <div class="story-cta-actions">
+      <a href="{{ url_for('login') }}" class="hero-v2-primary">Log in to demo</a>
+      <a href="{{ url_for('how_it_works_public') }}" class="hero-v2-secondary">How detection works →</a>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

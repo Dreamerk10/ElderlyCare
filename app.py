@@ -1,10 +1,5 @@
 """
 Family Care — Flask application.
-
-Full app: home, auth, picker, dashboard, doctors, share report, sensor intake,
-transparency page, phone accelerometer, simulated wearable integration,
-custom error pages, rate limiting, elderly-person removal, extended medical
-profiles, and dashboard trend computation.
 """
 
 from flask import (
@@ -30,7 +25,7 @@ init_db()
 
 
 # ============================================================
-# Password hashing helpers
+# Password helpers
 # ============================================================
 
 _HASH_PREFIXES = ('pbkdf2:', 'scrypt:')
@@ -56,7 +51,7 @@ def verify_password(stored, submitted):
 
 
 # ============================================================
-# Rate limiting for the IoT sensor endpoint
+# Rate limiting
 # ============================================================
 
 _sensor_hits = defaultdict(list)
@@ -76,7 +71,34 @@ def _rate_limited(ip):
 
 
 # ============================================================
-# Utility: detect LAN IP
+# Site stats (live numbers for the home page)
+# ============================================================
+
+def _site_stats():
+    """
+    Real numbers pulled from the database.
+    Used on the home page to show live activity.
+    """
+    try:
+        elderly = query_one('SELECT COUNT(*) as c FROM elderly_people')['c']
+        users = query_one('SELECT COUNT(*) as c FROM users')['c']
+        logs = query_one('SELECT COUNT(*) as c FROM logs')['c']
+        devices = query_one(
+            "SELECT COUNT(*) as c FROM devices WHERE brand IS NOT NULL"
+        )['c']
+    except Exception:
+        elderly = users = logs = devices = 0
+
+    return {
+        'elderly': elderly,
+        'users': users,
+        'logs': logs,
+        'devices': devices,
+    }
+
+
+# ============================================================
+# LAN IP
 # ============================================================
 
 def get_lan_ip():
@@ -94,16 +116,30 @@ def get_lan_ip():
 # Auto-migrations
 # ============================================================
 
+def _ensure_user_columns():
+    existing = {r['name'] for r in query_all("PRAGMA table_info(users)")}
+    if 'email' not in existing:
+        try:
+            execute("ALTER TABLE users ADD COLUMN email TEXT")
+        except Exception:
+            pass
+
+
+def _backfill_user_emails():
+    users = query_all("SELECT id, username FROM users WHERE email IS NULL OR email = ''")
+    for u in users:
+        email = f"{u['username']}@familycare.local"
+        execute("UPDATE users SET email = ? WHERE id = ?", (email, u['id']))
+    if users:
+        print(f'[migration] Backfilled {len(users)} user email(s)')
+
+
 def _ensure_elderly_columns():
     existing = {r['name'] for r in query_all("PRAGMA table_info(elderly_people)")}
     migrations = [
-        ('age',                       'INTEGER'),
-        ('gender',                    'TEXT'),
-        ('relationship',              'TEXT'),
-        ('height_cm',                 'INTEGER'),
-        ('weight_kg',                 'REAL'),
-        ('medical_conditions',        'TEXT'),
-        ('previous_hospitalizations', 'TEXT'),
+        ('age', 'INTEGER'), ('gender', 'TEXT'), ('relationship', 'TEXT'),
+        ('height_cm', 'INTEGER'), ('weight_kg', 'REAL'),
+        ('medical_conditions', 'TEXT'), ('previous_hospitalizations', 'TEXT'),
     ]
     for col, typ in migrations:
         if col not in existing:
@@ -116,10 +152,8 @@ def _ensure_elderly_columns():
 def _ensure_device_columns():
     existing = {r['name'] for r in query_all("PRAGMA table_info(devices)")}
     migrations = [
-        ('brand',       'TEXT'),
-        ('connectedAt', 'TEXT'),
-        ('lastReading', 'INTEGER'),
-        ('active',      'INTEGER DEFAULT 0'),
+        ('brand', 'TEXT'), ('connectedAt', 'TEXT'),
+        ('lastReading', 'INTEGER'), ('active', 'INTEGER DEFAULT 0'),
     ]
     for col, typ in migrations:
         if col not in existing:
@@ -133,8 +167,38 @@ def _ensure_device_columns():
         pass
 
 
+_ensure_user_columns()
+_backfill_user_emails()
 _ensure_device_columns()
 _ensure_elderly_columns()
+
+
+# ============================================================
+# Username + email helpers
+# ============================================================
+
+def _unique_username(base):
+    base = (base or 'user').strip() or 'user'
+    candidate = base
+    n = 2
+    while query_one('SELECT id FROM users WHERE username = ?', (candidate,)):
+        candidate = f"{base}{n}"
+        n += 1
+        if n > 9999:
+            candidate = f"{base}_{secrets.token_hex(3)}"
+            break
+    return candidate
+
+
+def _is_valid_email(email):
+    if not email or len(email) < 5 or len(email) > 120:
+        return False
+    if email.count('@') != 1:
+        return False
+    local, _, domain = email.partition('@')
+    if not local or not domain or '.' not in domain:
+        return False
+    return True
 
 
 # ============================================================
@@ -150,10 +214,8 @@ def _wearable_worker(device_id, elderly_id, stop_event):
         delta = random.randint(-10, 10)
         last = max(75, min(130, last + delta))
         values = {
-            'wakeUpTime': 7,
-            'mealsEaten': 3,
-            'movementCount': last,
-            'sleepHours': 7.0,
+            'wakeUpTime': 7, 'mealsEaten': 3,
+            'movementCount': last, 'sleepHours': 7.0,
             'timesWokenAtNight': 1,
         }
         try:
@@ -214,34 +276,56 @@ def user_can_see(user_id, elderly_id):
 
 
 # ============================================================
-# Home + auth
+# Home + public pages
 # ============================================================
 
 @app.route('/')
 def home():
-    return render_template('home.html')
+    return render_template('home.html', stats=_site_stats())
 
+
+@app.route('/story')
+def story():
+    """Meet Kamla — the human story behind the project."""
+    # Try to pull Kamla from the DB so the story links to real data
+    kamla = query_one("SELECT * FROM elderly_people WHERE name LIKE 'Kamla%' LIMIT 1")
+    return render_template('story.html', kamla=kamla)
+
+
+@app.route('/team')
+def team():
+    """The 5-person team and how the work was split."""
+    return render_template('team.html')
+
+
+# ============================================================
+# Auth
+# ============================================================
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'GET':
         return render_template('login.html')
 
-    username = (request.form.get('username') or '').strip()
+    email = (request.form.get('email') or '').strip().lower()
     password = (request.form.get('password') or '').strip()
 
-    if not username or not password:
-        flash('Please enter both username and password.', 'error')
+    if not email or not password:
+        flash('Please enter both email and password.', 'error')
         return redirect(url_for('login'))
 
-    user = query_one('SELECT * FROM users WHERE username = ?', (username,))
+    if '@' in email:
+        user = query_one('SELECT * FROM users WHERE LOWER(email) = ?', (email,))
+    else:
+        user = query_one('SELECT * FROM users WHERE username = ?', (email,))
+
     if not user:
-        flash('Incorrect username or password.', 'error')
+        flash('Incorrect email or password.', 'error')
         return redirect(url_for('login'))
 
     ok, needs_upgrade = verify_password(user['password'], password)
     if not ok:
-        flash('Incorrect username or password.', 'error')
+        flash('Incorrect email or password.', 'error')
         return redirect(url_for('login'))
 
     if needs_upgrade:
@@ -252,6 +336,7 @@ def login():
 
     session['user_id'] = user['id']
     session['username'] = user['username']
+    session['email'] = user.get('email')
     flash(f"Welcome back, {user['username']}!", 'success')
     return redirect(url_for('picker'))
 
@@ -261,24 +346,34 @@ def signup():
     if request.method == 'GET':
         return render_template('signup.html')
 
-    username = (request.form.get('username') or '').strip()
+    email = (request.form.get('email') or '').strip().lower()
     password = (request.form.get('password') or '').strip()
+    display_name = (request.form.get('display_name') or '').strip()
 
-    if len(username) < 3 or len(password) < 3:
-        flash('Username and password must be at least 3 characters.', 'error')
+    if not _is_valid_email(email):
+        flash('Please enter a valid email address.', 'error')
         return redirect(url_for('signup'))
 
-    if query_one('SELECT id FROM users WHERE username = ?', (username,)):
-        flash('That username is already taken.', 'error')
+    if len(password) < 3:
+        flash('Password must be at least 3 characters.', 'error')
         return redirect(url_for('signup'))
+
+    if query_one('SELECT id FROM users WHERE LOWER(email) = ?', (email,)):
+        flash('That email is already registered.', 'error')
+        return redirect(url_for('signup'))
+
+    if not display_name:
+        display_name = email.split('@')[0]
+    username = _unique_username(display_name)
 
     user_id = execute(
-        'INSERT INTO users (username, password) VALUES (?, ?)',
-        (username, hash_password(password))
+        'INSERT INTO users (username, email, password) VALUES (?, ?, ?)',
+        (username, email, hash_password(password))
     )
     session['user_id'] = user_id
     session['username'] = username
-    flash('Account created. Add a family member to monitor.', 'success')
+    session['email'] = email
+    flash(f'Account created. Welcome, {username}!', 'success')
     return redirect(url_for('picker'))
 
 
@@ -499,21 +594,15 @@ def compute_alerts(elderly_id):
     results = []
     for i, log in enumerate(logs):
         base = {
-            'id': log['id'],
-            'day': log['day'],
-            'date': log['date'],
+            'id': log['id'], 'day': log['day'], 'date': log['date'],
             'movementCount': log['movementCount'],
             'sleepHours': log['sleepHours'],
             'timesWokenAtNight': log['timesWokenAtNight'],
             'mealsEaten': log['mealsEaten'],
         }
         if i < 7:
-            base.update({
-                'flagged': False,
-                'status': 'building baseline',
-                'reasons': [],
-                'score': 0.0,
-            })
+            base.update({'flagged': False, 'status': 'building baseline',
+                         'reasons': [], 'score': 0.0})
         else:
             window = logs[i - 7:i]
             analysis = analyze_day(log, window)
@@ -549,16 +638,15 @@ def dashboard(elderly_id):
     avg_sleep = round(sum(a['sleepHours'] for a in alerts) / total, 1) if total else 0.0
     initial = person['name'][0].upper() if person['name'] else '?'
 
-    # ---------- Trend computation (this week vs. previous week) ----------
     def window_stats(entries):
         if not entries:
             return None
         n = len(entries)
         return {
             'avg_activity': round(sum(e['movementCount'] for e in entries) / n),
-            'avg_sleep':    round(sum(e['sleepHours'] for e in entries) / n, 1),
-            'unusual':      sum(1 for e in entries if e['status'] == 'unusual'),
-            'count':        n,
+            'avg_sleep': round(sum(e['sleepHours'] for e in entries) / n, 1),
+            'unusual': sum(1 for e in entries if e['status'] == 'unusual'),
+            'count': n,
         }
 
     this_week = alerts[-7:] if len(alerts) >= 7 else alerts
@@ -569,11 +657,10 @@ def dashboard(elderly_id):
 
     trends = {
         'activity_delta': (tw['avg_activity'] - pw['avg_activity']) if (tw and pw) else None,
-        'sleep_delta':    round(tw['avg_sleep'] - pw['avg_sleep'], 1) if (tw and pw) else None,
-        'unusual_delta':  (tw['unusual'] - pw['unusual']) if (tw and pw) else None,
+        'sleep_delta': round(tw['avg_sleep'] - pw['avg_sleep'], 1) if (tw and pw) else None,
+        'unusual_delta': (tw['unusual'] - pw['unusual']) if (tw and pw) else None,
     }
 
-    # ---------- Compact meta line ----------
     meta_parts = []
     if person.get('age'):
         meta_parts.append(f"{person['age']} years")
@@ -583,22 +670,16 @@ def dashboard(elderly_id):
         meta_parts.append(person['relationship'])
     person_meta = ' · '.join(meta_parts)
 
-    # ---------- BMI ----------
     bmi = None
     bmi_label = None
     if person.get('height_cm') and person.get('weight_kg'):
         h_m = person['height_cm'] / 100
         bmi = round(person['weight_kg'] / (h_m * h_m), 1)
-        if bmi < 18.5:
-            bmi_label = 'Underweight'
-        elif bmi < 25:
-            bmi_label = 'Normal'
-        elif bmi < 30:
-            bmi_label = 'Overweight'
-        else:
-            bmi_label = 'Obese'
+        if bmi < 18.5: bmi_label = 'Underweight'
+        elif bmi < 25: bmi_label = 'Normal'
+        elif bmi < 30: bmi_label = 'Overweight'
+        else: bmi_label = 'Obese'
 
-    # ---------- Conditions split ----------
     conditions_raw = person.get('medical_conditions') or ''
     conditions = [c.strip() for c in conditions_raw.split(',') if c.strip()]
 
@@ -633,10 +714,10 @@ def dashboard(elderly_id):
 # ============================================================
 
 METRIC_LABELS = {
-    'movementCount':     'Activity level',
-    'sleepHours':        'Sleep hours',
+    'movementCount': 'Activity level',
+    'sleepHours': 'Sleep hours',
     'timesWokenAtNight': 'Times woken at night',
-    'mealsEaten':        'Meals eaten',
+    'mealsEaten': 'Meals eaten',
 }
 
 
@@ -656,17 +737,12 @@ def _metric_breakdown(today_log, window):
         z = abs(today_value - mean) / effective
 
         rows.append({
-            'metric': metric,
-            'label': METRIC_LABELS.get(metric, metric),
+            'metric': metric, 'label': METRIC_LABELS.get(metric, metric),
             'window_values': [round(v, 1) for v in values],
-            'mean': round(mean, 2),
-            'std_dev': round(std_dev, 3),
-            'floor': cfg['floor'],
-            'effective_sd': round(effective, 3),
-            'today': today_value,
-            'z': round(z, 2),
-            'weight': cfg['weight'],
-            'severe': cfg['severe'],
+            'mean': round(mean, 2), 'std_dev': round(std_dev, 3),
+            'floor': cfg['floor'], 'effective_sd': round(effective, 3),
+            'today': today_value, 'z': round(z, 2),
+            'weight': cfg['weight'], 'severe': cfg['severe'],
             'triggered_severe': z >= cfg['severe'],
             'contribution': round(cfg['weight'] * z, 2),
         })
@@ -706,25 +782,21 @@ def _build_example(logs, person_name):
 
 def _config_rows():
     return [
-        {
-            'label': METRIC_LABELS[m],
-            'floor': cfg['floor'],
-            'weight': cfg['weight'],
-            'severe': cfg['severe'],
-        }
+        {'label': METRIC_LABELS[m], 'floor': cfg['floor'],
+         'weight': cfg['weight'], 'severe': cfg['severe']}
         for m, cfg in METRICS.items()
     ]
 
 
 SAMPLE_LOGS = [
     {'id': 1, 'day': 1, 'date': '2026-09-01', 'movementCount': 105, 'sleepHours': 7.0, 'timesWokenAtNight': 1, 'mealsEaten': 3},
-    {'id': 2, 'day': 2, 'date': '2026-09-02', 'movementCount':  98, 'sleepHours': 7.5, 'timesWokenAtNight': 0, 'mealsEaten': 3},
+    {'id': 2, 'day': 2, 'date': '2026-09-02', 'movementCount': 98, 'sleepHours': 7.5, 'timesWokenAtNight': 0, 'mealsEaten': 3},
     {'id': 3, 'day': 3, 'date': '2026-09-03', 'movementCount': 110, 'sleepHours': 6.5, 'timesWokenAtNight': 1, 'mealsEaten': 2},
-    {'id': 4, 'day': 4, 'date': '2026-09-04', 'movementCount':  95, 'sleepHours': 7.0, 'timesWokenAtNight': 1, 'mealsEaten': 3},
+    {'id': 4, 'day': 4, 'date': '2026-09-04', 'movementCount': 95, 'sleepHours': 7.0, 'timesWokenAtNight': 1, 'mealsEaten': 3},
     {'id': 5, 'day': 5, 'date': '2026-09-05', 'movementCount': 102, 'sleepHours': 6.5, 'timesWokenAtNight': 2, 'mealsEaten': 3},
     {'id': 6, 'day': 6, 'date': '2026-09-06', 'movementCount': 108, 'sleepHours': 7.0, 'timesWokenAtNight': 0, 'mealsEaten': 2},
     {'id': 7, 'day': 7, 'date': '2026-09-07', 'movementCount': 100, 'sleepHours': 7.0, 'timesWokenAtNight': 1, 'mealsEaten': 3},
-    {'id': 8, 'day': 8, 'date': '2026-09-08', 'movementCount':  15, 'sleepHours': 3.0, 'timesWokenAtNight': 5, 'mealsEaten': 0},
+    {'id': 8, 'day': 8, 'date': '2026-09-08', 'movementCount': 15, 'sleepHours': 3.0, 'timesWokenAtNight': 5, 'mealsEaten': 0},
 ]
 
 
@@ -772,7 +844,7 @@ def how_it_works(elderly_id):
 
 
 # ============================================================
-# Phone accelerometer
+# Sensor
 # ============================================================
 
 @app.route('/connect-sensor')
@@ -803,7 +875,7 @@ def device_info(api_key):
 
 
 # ============================================================
-# Wearable integration
+# Wearable
 # ============================================================
 
 @app.route('/connect-wearable')
@@ -857,11 +929,8 @@ def api_connect_wearable():
     _start_wearable(device_id, elderly_id)
 
     return {
-        'success': True,
-        'deviceId': device_id,
-        'apiKey': api_key,
-        'brand': brand,
-        'connectedAt': connected_at,
+        'success': True, 'deviceId': device_id,
+        'apiKey': api_key, 'brand': brand, 'connectedAt': connected_at,
     }
 
 
@@ -906,18 +975,18 @@ def api_disconnect_wearable(device_id):
 
 
 # ============================================================
-# Add / edit / delete days
+# Days
 # ============================================================
 
 def _validate_day_form(form):
     errors = []
     values = {}
     fields = [
-        ('wakeUpTime',        'Wake-up hour',    0,   23),
-        ('mealsEaten',        'Meals eaten',     0,   5),
-        ('movementCount',     'Activity level',  0,   100000),
-        ('sleepHours',        'Sleep hours',     0,   24),
-        ('timesWokenAtNight', 'Times woken',     0,   20),
+        ('wakeUpTime', 'Wake-up hour', 0, 23),
+        ('mealsEaten', 'Meals eaten', 0, 5),
+        ('movementCount', 'Activity level', 0, 100000),
+        ('sleepHours', 'Sleep hours', 0, 24),
+        ('timesWokenAtNight', 'Times woken', 0, 20),
     ]
     for key, label, lo, hi in fields:
         raw = (form.get(key) or '').strip()
@@ -947,8 +1016,7 @@ def _upsert_day(elderly_id, values):
             WHERE id = ?
         """, (
             values['wakeUpTime'], values['mealsEaten'], values['movementCount'],
-            values['sleepHours'], values['timesWokenAtNight'],
-            existing['id']
+            values['sleepHours'], values['timesWokenAtNight'], existing['id']
         ))
         return 'updated'
     else:
@@ -985,11 +1053,8 @@ def add_day(elderly_id):
         return redirect(url_for('dashboard', elderly_id=elderly_id))
 
     action = _upsert_day(elderly_id, values)
-    flash(
-        "Today's entry was updated." if action == 'updated'
-        else 'Day logged successfully.',
-        'success'
-    )
+    flash("Today's entry was updated." if action == 'updated'
+          else 'Day logged successfully.', 'success')
     return redirect(url_for('dashboard', elderly_id=elderly_id))
 
 
@@ -1012,12 +1077,10 @@ def edit_day(elderly_id, day_id):
     person = query_one('SELECT * FROM elderly_people WHERE id = ?', (elderly_id,))
 
     if request.method == 'GET':
-        return render_template(
-            'edit_day.html',
-            elderly_id=elderly_id,
-            person_name=person['name'],
-            entry=entry
-        )
+        return render_template('edit_day.html',
+                               elderly_id=elderly_id,
+                               person_name=person['name'],
+                               entry=entry)
 
     errors, values = _validate_day_form(request.form)
     if errors:
@@ -1052,7 +1115,7 @@ def delete_day(elderly_id, day_id):
 
 
 # ============================================================
-# Doctors + Share Report
+# Doctors
 # ============================================================
 
 @app.route('/doctors/<int:elderly_id>')
@@ -1080,13 +1143,10 @@ def doctors(elderly_id):
         ORDER BY report_shares.id DESC
     """, (elderly_id,))
 
-    return render_template(
-        'doctors.html',
-        elderly_id=elderly_id,
-        person_name=person['name'],
-        doctors=all_doctors,
-        shares=shares
-    )
+    return render_template('doctors.html',
+                           elderly_id=elderly_id,
+                           person_name=person['name'],
+                           doctors=all_doctors, shares=shares)
 
 
 @app.route('/add-doctor', methods=['POST'])
@@ -1145,23 +1205,18 @@ def _build_summary(elderly_id):
     lines = [
         f"Patient: {person['name']}",
         f"Report generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
-        "",
-        f"Days tracked: {len(logs)}",
+        "", f"Days tracked: {len(logs)}",
         f"Unusual days detected: {unusual_count}",
         f"Average sleep: {avg_sleep} hours",
         f"Average activity level: {avg_activity}",
-        "",
-        "Most recent 5 days:",
+        "", "Most recent 5 days:",
     ]
     for r in recent:
         label = r.get('date') or f"Day {r['day']}"
-        lines.append(
-            f"  {label} — Activity: {r['movementCount']}, "
-            f"Sleep: {r['sleepHours']}h, Woke: {r['timesWokenAtNight']}x"
-        )
+        lines.append(f"  {label} — Activity: {r['movementCount']}, "
+                     f"Sleep: {r['sleepHours']}h, Woke: {r['timesWokenAtNight']}x")
     lines.extend([
-        "",
-        "Note: this summary was generated automatically by the Family Care monitoring system.",
+        "", "Note: this summary was generated automatically by the Family Care monitoring system.",
         "It is not a medical diagnosis — please review alongside the patient history."
     ])
     return "\n".join(lines)
@@ -1187,13 +1242,10 @@ def share_report(elderly_id, doctor_id):
         return redirect(url_for('doctors', elderly_id=elderly_id))
 
     if request.method == 'GET':
-        return render_template(
-            'share_preview.html',
-            elderly_id=elderly_id,
-            person_name=person['name'],
-            doctor=doctor,
-            summary=summary
-        )
+        return render_template('share_preview.html',
+                               elderly_id=elderly_id,
+                               person_name=person['name'],
+                               doctor=doctor, summary=summary)
 
     shared_at = datetime.now().isoformat()
     execute("""
@@ -1236,15 +1288,11 @@ def sensor_data():
         'timesWokenAtNight': random.randint(0, 2),
     }
     action = _upsert_day(device['elderlyId'], values)
-    return {
-        'success': True,
-        'elderlyId': device['elderlyId'],
-        'action': action
-    }
+    return {'success': True, 'elderlyId': device['elderlyId'], 'action': action}
 
 
 # ============================================================
-# Custom error pages
+# Error pages
 # ============================================================
 
 @app.errorhandler(404)

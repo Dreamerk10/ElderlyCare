@@ -7,8 +7,9 @@
   <nav class="navbar">
     <div class="navbar-logo">Family Care</div>
     <div class="nav-links">
+      <a href="{{ url_for('story') }}" class="nav-text-link">Our story</a>
+      <a href="{{ url_for('team') }}" class="nav-text-link">Team</a>
       <a href="{{ url_for('connect_wearable') }}" class="nav-text-link">Connect a wearable</a>
-      <a href="{{ url_for('connect_sensor') }}" class="nav-text-link">Phone sensor</a>
       <a href="{{ url_for('how_it_works_public') }}" class="nav-text-link">How it works</a>
       {% if session.user_id %}
         <a href="{{ url_for('picker') }}" class="navbar-button button-link">Go to Dashboard</a>
@@ -18,6 +19,7 @@
     </div>
   </nav>
 
+  <!-- ============ HERO ============ -->
   <section class="hero-v2">
     <div class="hero-v2-inner">
       <div class="hero-v2-left">
@@ -130,6 +132,47 @@
     </div>
   </section>
 
+  <!-- ============ LIVE STATS STRIP (redesigned) ============ -->
+  <section class="live-stats">
+    <div class="live-stats-inner">
+
+      <div class="live-stats-header">
+        <div class="live-stats-label">
+          <span class="live-stats-dot"></span>
+          Live · what's in the system right now
+        </div>
+      </div>
+
+      <div class="live-stats-grid">
+        <div class="live-stat">
+          <div class="live-stat-icon">👥</div>
+          <div class="live-stat-value" data-count-up="{{ stats.elderly }}">0</div>
+          <div class="live-stat-label">Elderly monitored</div>
+        </div>
+
+        <div class="live-stat">
+          <div class="live-stat-icon">📅</div>
+          <div class="live-stat-value" data-count-up="{{ stats.logs }}">0</div>
+          <div class="live-stat-label">Days of activity tracked</div>
+        </div>
+
+        <div class="live-stat">
+          <div class="live-stat-icon">⌚</div>
+          <div class="live-stat-value" data-count-up="{{ stats.devices }}">0</div>
+          <div class="live-stat-label">Devices connected</div>
+        </div>
+
+        <div class="live-stat">
+          <div class="live-stat-icon">🏠</div>
+          <div class="live-stat-value" data-count-up="{{ stats.users }}">0</div>
+          <div class="live-stat-label">Family accounts</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
   <section class="features">
     <div class="feature-card">
       <div class="feature-icon">📊</div>
@@ -155,6 +198,7 @@
     </div>
   </section>
 
+  <!-- ============ HOW IT WORKS ============ -->
   <section class="section-block">
     <div class="section-header-home">
       <h2 class="section-title-home">How it works</h2>
@@ -189,6 +233,57 @@
     </div>
   </section>
 
+  <!-- ============ EXPLORE: STORY + TEAM ============ -->
+  <section class="section-block">
+    <div class="section-header-home">
+      <h2 class="section-title-home">Explore further</h2>
+      <p class="section-subtitle-home">Who this is for, and who built it</p>
+    </div>
+    <div class="explore-grid">
+      <a href="{{ url_for('story') }}" class="explore-card explore-story">
+        <div class="explore-card-visual">
+          <div class="explore-avatar">K</div>
+          <div class="explore-pulse"></div>
+        </div>
+        <div class="explore-card-body">
+          <div class="explore-card-tag">Our story</div>
+          <h3 class="explore-card-title">Meet Kamla</h3>
+          <p class="explore-card-text">
+            A day in the life of the person this system was designed for —
+            what her family worried about, and what they see now.
+          </p>
+          <div class="explore-card-cta">
+            Read her story <span class="explore-arrow">→</span>
+          </div>
+        </div>
+      </a>
+
+      <a href="{{ url_for('team') }}" class="explore-card explore-team">
+        <div class="explore-card-visual explore-team-visual">
+          <div class="explore-team-dots">
+            <span style="--c: #6B8F71;"></span>
+            <span style="--c: #6B8EB0;"></span>
+            <span style="--c: #8B7BA8;"></span>
+            <span style="--c: #D97A5F;"></span>
+            <span style="--c: #A8D5A8;"></span>
+          </div>
+        </div>
+        <div class="explore-card-body">
+          <div class="explore-card-tag">The team</div>
+          <h3 class="explore-card-title">Five people, one product</h3>
+          <p class="explore-card-text">
+            How we split the work between database, backend, and frontend —
+            and who owned what.
+          </p>
+          <div class="explore-card-cta">
+            Meet the team <span class="explore-arrow">→</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ============ WHY DIFFERENT ============ -->
   <section class="section-block alternate">
     <div class="section-header-home">
       <h2 class="section-title-home">Why this is different</h2>
@@ -216,13 +311,9 @@
         <p class="different-text">Multiple family members can log in and check on the same person — responsibility doesn't land on one tired caregiver.</p>
       </div>
     </div>
-    <div class="section-cta">
-      <a href="{{ url_for('how_it_works_public') }}" class="section-cta-link">
-        Walk through the exact math on a real example →
-      </a>
-    </div>
   </section>
 
+  <!-- ============ FAQ ============ -->
   <section class="section-block">
     <div class="section-header-home">
       <h2 class="section-title-home">Frequently asked</h2>
@@ -255,6 +346,7 @@
     </div>
   </section>
 
+  <!-- ============ CTA ============ -->
   <section class="cta-banner">
     <h2 class="cta-title">Ready to bring peace of mind?</h2>
     <p class="cta-text">
@@ -274,6 +366,8 @@
       <p class="footer-tagline">Remote elderly activity monitoring — built as a full-stack college project, 2026.</p>
     </div>
     <div class="footer-meta">
+      <a href="{{ url_for('story') }}" class="footer-link">Our story</a>
+      <a href="{{ url_for('team') }}" class="footer-link">Team</a>
       <a href="{{ url_for('how_it_works_public') }}" class="footer-link">How it works</a>
       <span>Flask · SQLite · Jinja2</span>
     </div>
