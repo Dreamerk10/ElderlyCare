@@ -11,24 +11,26 @@
   </div>
 </nav>
 
-<div class="page" style="max-width: 780px;">
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Preview Report</h1>
-      <p class="page-subtitle">
-        Review before sending to <strong>{{ doctor.name }}</strong> ({{ doctor.specialty }})
-      </p>
-    </div>
+<div class="page-centered" style="--page-width: 800px;">
+
+  <div style="margin-bottom: 32px;">
+    <h1 class="page-title">Preview Report</h1>
+    <p class="page-subtitle">
+      Review before sending to <strong>{{ doctor.name }}</strong> ({{ doctor.specialty }})
+    </p>
   </div>
 
   <div class="input-card">
-    <h3 class="section-header" style="margin-top: 0;">Summary for {{ person_name }}</h3>
+    <h3 class="section-header" style="margin-top: 0;">
+      <span class="section-header-icon">📋</span>
+      Summary for {{ person_name }}
+    </h3>
     <pre class="modal-summary">{{ summary }}</pre>
   </div>
 
   <form method="POST"
         action="{{ url_for('share_report', elderly_id=elderly_id, doctor_id=doctor.id) }}"
-        style="display: flex; gap: 12px; justify-content: flex-end;">
+        style="display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap;">
     <a href="{{ url_for('doctors', elderly_id=elderly_id) }}" class="logout-button button-link">Cancel</a>
     <button type="submit" class="submit-button">Confirm & Share</button>
   </form>

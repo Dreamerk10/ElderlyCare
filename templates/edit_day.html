@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ entry.date or ('Day ' ~ entry.day) }} — Family Care{% endblock %}
+
+{% block content %}
+
+<nav class="dashboard-nav">
+  <div class="navbar-logo">Family Care</div>
+  <div style="display: flex; gap: 10px;">
+    <a href="{{ url_for('dashboard', elderly_id=elderly_id) }}" class="logout-button button-link">← Back to Dashboard</a>
+    <a href="{{ url_for('logout') }}" class="logout-button button-link">Log Out</a>
+  </div>
+</nav>
+
+<div class="page-centered" style="--page-width: 760px;">
+
+  <div style="margin-bottom: 32px;">
+    <h1 class="page-title">Edit day</h1>
+    <p class="page-subtitle">
+      {{ person_name }} — {{ entry.date or ('Day ' ~ entry.day) }}
+    </p>
+  </div>
+
+  <div class="input-card">
+    <form method="POST" action="{{ url_for('edit_day', elderly_id=elderly_id, day_id=entry.id) }}">
+      <div class="input-row">
+        <div class="input-field">
+          <label>Wake-up hour (0–23)</label>
+          <input type="number" name="wakeUpTime" min="0" max="23"
+                 value="{{ entry.wakeUpTime }}" required>
+        </div>
+        <div class="input-field">
+          <label>Meals eaten (0–5)</label>
+          <input type="number" name="mealsEaten" min="0" max="5"
+                 value="{{ entry.mealsEaten }}" required>
+        </div>
+        <div class="input-field">
+          <label>Activity Level (0–100000)</label>
+          <input type="number" name="movementCount" min="0" max="100000"
+                 value="{{ entry.movementCount }}" required>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="input-field">
+          <label>Sleep hours (0–24)</label>
+          <input type="number" name="sleepHours" min="0" max="24" step="0.5"
+                 value="{{ entry.sleepHours }}" required>
+        </div>
+        <div class="input-field">
+          <label>Times woken (0–20)</label>
+          <input type="number" name="timesWokenAtNight" min="0" max="20"
+                 value="{{ entry.timesWokenAtNight }}" required>
+        </div>
+      </div>
+      <div class="edit-actions">
+        <a href="{{ url_for('dashboard', elderly_id=elderly_id) }}"
+           class="logout-button button-link">Cancel</a>
+        <button class="submit-button" type="submit">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -11,8 +11,9 @@
   </div>
 </nav>
 
-<div class="page" style="max-width: 900px;">
-  <div class="page-header" style="display: block;">
+<div class="page-centered" style="--page-width: 940px;">
+
+  <div style="margin-bottom: 32px;">
     <h1 class="page-title">Connect a wearable</h1>
     <p class="page-subtitle">
       Link a smartwatch or fitness tracker to start feeding activity data into
@@ -21,7 +22,10 @@
   </div>
 
   <section class="explain-block">
-    <h2 class="explain-heading">1. Choose your device</h2>
+    <h2 class="explain-heading">
+      <span class="section-header-icon">⌚</span>
+      1. Choose your device
+    </h2>
     <p class="explain-text" style="margin-bottom: 20px;">
       Select the wearable brand. In a real deployment this would launch the
       manufacturer's OAuth consent screen — here we create a real device
@@ -67,7 +71,10 @@
   </section>
 
   <section class="explain-block" id="pickPersonStep" hidden>
-    <h2 class="explain-heading">2. Which person is this for?</h2>
+    <h2 class="explain-heading">
+      <span class="section-header-icon">👤</span>
+      2. Which person is this for?
+    </h2>
     <p class="explain-text" style="margin-bottom: 16px;">
       Readings from this wearable will be stored against the selected person.
     </p>
@@ -120,14 +127,20 @@
   </section>
 
   <section class="explain-block">
-    <h2 class="explain-heading">Connected wearables</h2>
+    <h2 class="explain-heading">
+      <span class="section-header-icon">📡</span>
+      Connected wearables
+    </h2>
     <div id="connectedList">
       <p class="muted-text">Loading…</p>
     </div>
   </section>
 
   <section class="explain-block">
-    <h2 class="explain-heading">How this maps to a real integration</h2>
+    <h2 class="explain-heading">
+      <span class="section-header-icon">🔗</span>
+      How this maps to a real integration
+    </h2>
     <ol class="explain-steps">
       <li>
         A real wearable normally syncs to the user's phone (Apple Health /

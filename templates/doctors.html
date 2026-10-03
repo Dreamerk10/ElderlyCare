@@ -11,19 +11,21 @@
   </div>
 </nav>
 
-<div class="page">
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Share with a Doctor</h1>
-      <p class="page-subtitle">
-        Send a full activity summary of <strong>{{ person_name }}</strong>
-        to a specialist of your choice
-      </p>
-    </div>
+<div class="page-centered" style="--page-width: 1100px;">
+
+  <div style="margin-bottom: 32px;">
+    <h1 class="page-title">Share with a Doctor</h1>
+    <p class="page-subtitle">
+      Send a full activity summary of <strong>{{ person_name }}</strong>
+      to a specialist of your choice
+    </p>
   </div>
 
   <section class="section-block-dash">
-    <h3 class="section-header">Available Specialists</h3>
+    <h3 class="section-header">
+      <span class="section-header-icon">🩺</span>
+      Available specialists
+    </h3>
     <div class="doctors-grid">
       {% for d in doctors %}
         {% set initials = d.name.split(' ')[0][0] ~ d.name.split(' ')[-1][0] %}
@@ -45,7 +47,10 @@
   </section>
 
   <section class="section-block-dash">
-    <h3 class="section-header">Add a new doctor</h3>
+    <h3 class="section-header">
+      <span class="section-header-icon">➕</span>
+      Add a new doctor
+    </h3>
     <div class="input-card">
       <form method="POST" action="{{ url_for('add_doctor') }}">
         <input type="hidden" name="elderly_id" value="{{ elderly_id }}">
@@ -80,7 +85,10 @@
 
   {% if shares|length > 0 %}
     <section class="section-block-dash">
-      <h3 class="section-header">Share history</h3>
+      <h3 class="section-header">
+        <span class="section-header-icon">📤</span>
+        Share history
+      </h3>
       <div class="shares-list">
         {% for s in shares %}
           <div class="share-row">

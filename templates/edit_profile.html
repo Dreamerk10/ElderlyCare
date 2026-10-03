@@ -11,15 +11,41 @@
   </div>
 </nav>
 
-<div style="max-width: 720px; margin: 40px auto; padding: 0 24px;">
+<div style="max-width: 760px; margin: 40px auto; padding: 0 24px;">
 
-  <div style="margin-bottom: 32px;">
+  <div style="margin-bottom: 28px;">
     <h1 class="page-title">Edit profile</h1>
     <p class="page-subtitle">{{ person.name }}</p>
   </div>
 
-  <div class="input-card">
-    <form method="POST" action="{{ url_for('edit_profile', elderly_id=elderly_id) }}">
+  <!-- ============ COMPLETENESS RING ============ -->
+  <div class="completeness-card">
+    <div class="completeness-ring-wrap">
+      <svg class="completeness-ring" viewBox="0 0 78 78">
+        <circle class="ring-track" cx="39" cy="39" r="36"></circle>
+        <circle id="completenessRing" class="ring-fill" cx="39" cy="39" r="36"></circle>
+      </svg>
+      <div id="completenessPct" class="completeness-pct">0%</div>
+    </div>
+    <div class="completeness-text">
+      <div class="completeness-title">Profile completeness</div>
+      <p id="completenessSub" class="completeness-sub">
+        Fill in more fields to help doctors get the full picture.
+      </p>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('edit_profile', elderly_id=elderly_id) }}">
+
+    <!-- ============ PERSONAL ============ -->
+    <div class="form-section" style="--i: 0;">
+      <div class="form-section-head">
+        <div class="form-section-icon">👤</div>
+        <div>
+          <h3 class="form-section-title">Personal details</h3>
+          <p class="form-section-sub">Basic identifying information</p>
+        </div>
+      </div>
 
       <div class="input-row">
         <div class="input-field" style="min-width: 100%;">
@@ -51,6 +77,17 @@
                  placeholder="e.g. Mother, Grandfather">
         </div>
       </div>
+    </div>
+
+    <!-- ============ VITALS ============ -->
+    <div class="form-section" style="--i: 1;">
+      <div class="form-section-head">
+        <div class="form-section-icon">📏</div>
+        <div>
+          <h3 class="form-section-title">Vitals</h3>
+          <p class="form-section-sub">BMI is calculated automatically</p>
+        </div>
+      </div>
 
       <div class="input-row">
         <div class="input-field">
@@ -60,6 +97,25 @@
         <div class="input-field">
           <label>Weight (kg)</label>
           <input type="number" name="weight_kg" step="0.1" min="5" max="300" value="{{ person.weight_kg if person.weight_kg is not none else '' }}">
+        </div>
+      </div>
+
+      <div id="bmiPreview" class="bmi-preview" hidden>
+        <div class="bmi-preview-value">—</div>
+        <div class="bmi-preview-info">
+          <div class="bmi-preview-label">Body mass index</div>
+          <span class="bmi-preview-category">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MEDICAL HISTORY ============ -->
+    <div class="form-section" style="--i: 2;">
+      <div class="form-section-head">
+        <div class="form-section-icon">🩺</div>
+        <div>
+          <h3 class="form-section-title">Medical history</h3>
+          <p class="form-section-sub">Visible to doctors when you share a report</p>
         </div>
       </div>
 
@@ -82,12 +138,15 @@
                     maxlength="1000" rows="3">{{ person.previous_hospitalizations or '' }}</textarea>
         </div>
       </div>
+    </div>
 
-      <div class="edit-actions">
-        <a href="{{ url_for('dashboard', elderly_id=elderly_id) }}" class="logout-button button-link">Cancel</a>
-        <button class="submit-button" type="submit">Save changes</button>
-      </div>
-    </form>
-  </div>
+    <div class="edit-actions">
+      <a href="{{ url_for('dashboard', elderly_id=elderly_id) }}" class="logout-button button-link">Cancel</a>
+      <button class="submit-button" type="submit">Save changes</button>
+    </div>
+  </form>
+
 </div>
+
+<script src="{{ url_for('static', filename='polish.js') }}"></script>
 {% endblock %}

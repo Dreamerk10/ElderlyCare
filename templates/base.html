@@ -7,8 +7,6 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
   <script>
-    // Apply saved theme BEFORE the page paints — prevents a flash of
-    // light theme when the user's preference is dark.
     (function () {
       try {
         const stored = localStorage.getItem('familycare-theme');
@@ -17,16 +15,91 @@
         } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
           document.documentElement.setAttribute('data-theme', 'dark');
         }
-      } catch (e) { /* localStorage may be blocked — ignore */ }
+      } catch (e) {}
     })();
   </script>
+
+  <style>
+    /* Global centering helper — used by every secondary page.
+       Defined here (not in style.css) so it can never fail to apply. */
+    .page-centered {
+      max-width: var(--page-width, 1100px);
+      margin: 40px auto 60px;
+      padding: 0 24px;
+      position: relative;
+    }
+    @media (max-width: 640px) {
+      .page-centered { margin: 24px auto 40px; padding: 0 16px; }
+    }
+
+    /* Page transition overlay */
+    #pageFade {
+      position: fixed;
+      inset: 0;
+      background: #FAF6F0;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    html[data-theme="dark"] #pageFade { background: #1A1815; }
+    #pageFade.active { opacity: 1; pointer-events: all; }
+
+    /* Top loading bar */
+    #topProgress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #6B8F71 0%, #A8D5A8 100%);
+      z-index: 10000;
+      transition: width 0.35s ease, opacity 0.4s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #topProgress.loading { opacity: 1; }
+
+    /* Universal smoothness — every button, link and input */
+    button, a, input, select, textarea {
+      transition:
+        background-color 0.18s ease,
+        color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.22s ease,
+        transform 0.18s ease,
+        opacity 0.18s ease;
+    }
+
+    /* Scroll-reveal base state */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+                  transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Disable reveals for users who prefer reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; }
+      #pageFade { display: none; }
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
 
   {% block head %}{% endblock %}
 </head>
 <body>
+
+  <div id="topProgress"></div>
+  <div id="pageFade"></div>
+
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-      <div style="max-width: 480px; margin: 16px auto; padding: 0 20px;">
+      <div style="max-width: 480px; margin: 16px auto; padding: 0 20px; position: relative; z-index: 60;">
         {% for category, message in messages %}
           <div class="flash flash-{{ category }}">{{ message }}</div>
         {% endfor %}
@@ -42,5 +115,7 @@
   {% block content %}{% endblock %}
 
   <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='polish.js') }}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

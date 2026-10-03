@@ -31,8 +31,11 @@
     </p>
   </div>
 
-  <section class="explain-block">
-    <h2 class="explain-heading">In plain words</h2>
+  <section class="explain-block" style="--i: 0;">
+    <h2 class="explain-heading">
+      <span class="section-header-icon">💡</span>
+      In plain words
+    </h2>
     <p class="explain-text">
       The system does not use fixed thresholds like "alert if activity drops below 50".
       Instead, it learns what is normal <em>for this specific person</em> by looking at
@@ -42,8 +45,11 @@
     </p>
   </section>
 
-  <section class="explain-block">
-    <h2 class="explain-heading">The algorithm, step by step</h2>
+  <section class="explain-block" style="--i: 1;">
+    <h2 class="explain-heading">
+      <span class="section-header-icon">🧮</span>
+      The algorithm, step by step
+    </h2>
     <ol class="explain-steps">
       <li>
         <strong>Build a baseline.</strong>
@@ -72,8 +78,11 @@
     </ol>
   </section>
 
-  <section class="explain-block">
-    <h2 class="explain-heading">Configuration</h2>
+  <section class="explain-block" style="--i: 2;">
+    <h2 class="explain-heading">
+      <span class="section-header-icon">⚙️</span>
+      Configuration
+    </h2>
     <p class="explain-text" style="margin-bottom: 16px;">
       These are the exact values used by the current detection engine:
     </p>
@@ -102,8 +111,9 @@
   </section>
 
   {% if example %}
-    <section class="explain-block">
+    <section class="explain-block" style="--i: 3;">
       <h2 class="explain-heading">
+        <span class="section-header-icon">🔬</span>
         Worked example — {{ example.day_label }}
         {% if is_public %}
           <span class="explain-badge">SAMPLE DATA</span>
@@ -167,7 +177,7 @@
       <div class="verdict-panel {% if example.flagged %}verdict-flagged{% else %}verdict-normal{% endif %}">
         <div class="verdict-row">
           <span class="verdict-label">Combined weighted score</span>
-          <span class="verdict-value">{{ example.combined_score }}</span>
+          <span class="verdict-value" data-count-up="{{ example.combined_score }}">0</span>
         </div>
         <div class="verdict-row">
           <span class="verdict-label">Combined threshold</span>
@@ -177,9 +187,9 @@
           <span class="verdict-label">Verdict</span>
           <span class="verdict-value">
             {% if example.flagged %}
-              FLAGGED as unusual
+              <span class="verdict-icon">⚠</span>FLAGGED as unusual
             {% else %}
-              Normal day
+              <span class="verdict-icon">✓</span>Normal day
             {% endif %}
           </span>
         </div>
@@ -191,8 +201,11 @@
       </div>
     </section>
   {% else %}
-    <section class="explain-block">
-      <h2 class="explain-heading">Worked example</h2>
+    <section class="explain-block" style="--i: 3;">
+      <h2 class="explain-heading">
+        <span class="section-header-icon">🔬</span>
+        Worked example
+      </h2>
       <p class="explain-text">
         Not enough history yet to show a worked example. Once
         {{ person_name }} has at least 8 days of logged data, this section
@@ -201,8 +214,11 @@
     </section>
   {% endif %}
 
-  <section class="explain-block">
-    <h2 class="explain-heading">Why this design</h2>
+  <section class="explain-block" style="--i: 4;">
+    <h2 class="explain-heading">
+      <span class="section-header-icon">🎯</span>
+      Why this design
+    </h2>
     <ul class="explain-list">
       <li>
         <strong>Adaptive, not fixed.</strong>
@@ -228,8 +244,11 @@
   </section>
 
   {% if is_public %}
-    <section class="explain-block explain-cta">
-      <h2 class="explain-heading">See this on your own data</h2>
+    <section class="explain-block explain-cta" style="--i: 5;">
+      <h2 class="explain-heading">
+        <span class="section-header-icon">✨</span>
+        See this on your own data
+      </h2>
       <p class="explain-text">
         Create an account, add a family member, and this exact breakdown
         will run on their real activity patterns — with the numbers you
@@ -243,4 +262,6 @@
   {% endif %}
 
 </div>
+
+<script src="{{ url_for('static', filename='polish.js') }}"></script>
 {% endblock %}

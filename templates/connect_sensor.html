@@ -11,8 +11,9 @@
   </div>
 </nav>
 
-<div class="page" style="max-width: 720px;">
-  <div class="page-header" style="display: block;">
+<div class="page-centered" style="--page-width: 760px;">
+
+  <div style="margin-bottom: 32px;">
     <h1 class="page-title">Connect a real sensor</h1>
     <p class="page-subtitle">
       Use your phone's actual accelerometer to send live motion data to Family Care.
@@ -21,7 +22,10 @@
   </div>
 
   <section class="explain-block">
-    <h2 class="explain-heading">Open this page on your phone</h2>
+    <h2 class="explain-heading">
+      <span class="section-header-icon">📱</span>
+      Open this page on your phone
+    </h2>
     <p class="explain-text">
       Your phone needs to reach the same server that's running on your laptop.
       On the same WiFi, this URL should work:
@@ -37,7 +41,10 @@
   </section>
 
   <section class="explain-block">
-    <h2 class="explain-heading">Then, on this device</h2>
+    <h2 class="explain-heading">
+      <span class="section-header-icon">🎛️</span>
+      Then, on this device
+    </h2>
 
     <div class="input-card" style="margin-bottom: 0;">
       <div class="form-group">
@@ -91,7 +98,10 @@
   </section>
 
   <section class="explain-block">
-    <h2 class="explain-heading">How it works</h2>
+    <h2 class="explain-heading">
+      <span class="section-header-icon">🔬</span>
+      How it works
+    </h2>
     <ol class="explain-steps">
       <li>Your phone reads its accelerometer via the browser's <code>DeviceMotion</code> API.</li>
       <li>Every 3 seconds, motion energy is summarized into a single reading (roughly 80–120 for gentle movement).</li>
