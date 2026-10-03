@@ -10,7 +10,7 @@
 <nav class="dashboard-nav">
   <button class="menu-button" data-toggle="sidebar" aria-label="Open daily log">☰</button>
   <div class="navbar-logo">Family Care</div>
-  <div style="display: flex; gap: 10px;">
+  <div class="nav-actions">
     <a href="{{ url_for('connect_wearable') }}" class="logout-button button-link">⌚ Wearable</a>
     <a href="{{ url_for('connect_sensor') }}" class="logout-button button-link">📱 Sensor</a>
     <a href="{{ url_for('how_it_works', elderly_id=elderly_id) }}" class="logout-button button-link">ⓘ How it works</a>
@@ -20,225 +20,344 @@
   </div>
 </nav>
 
-<div class="page">
-  <div class="page-header">
-    <div class="page-header-left">
-      <div class="avatar">{{ initial }}</div>
-      <div>
-        <h1 class="page-title">{{ person_name }}</h1>
-        {% if person_meta %}
-          <p class="page-meta">{{ person_meta }}</p>
-        {% endif %}
-        <p class="page-subtitle">Daily activity monitor — last 30 days</p>
-      </div>
-    </div>
-    <div style="display: flex; gap: 10px; align-items: center;">
-      <a href="{{ url_for('edit_profile', elderly_id=elderly_id) }}" class="download-button button-link">✎ Edit Profile</a>
-      <button class="download-button" onclick="window.print()">📄 Download Report</button>
-    </div>
-  </div>
+<div class="dashboard-body">
 
-  <div class="stat-row">
-    <div class="stat-card tint-green">
-      <div class="stat-icon">📅</div>
-      <div class="stat-label">Days Tracked</div>
-      <div class="stat-value">{{ alerts|length }}</div>
-    </div>
-    <div class="stat-card tint-coral {% if unusual_count > 0 %}alert{% endif %}">
-      <div class="stat-icon">⚠️</div>
-      <div class="stat-label">Unusual Days</div>
-      <div class="stat-value">{{ unusual_count }}</div>
-    </div>
-    <div class="stat-card tint-blue">
-      <div class="stat-icon">🏃</div>
-      <div class="stat-label">Avg Activity</div>
-      <div class="stat-value">{{ avg_activity }}</div>
-    </div>
-    <div class="stat-card tint-purple">
-      <div class="stat-icon">😴</div>
-      <div class="stat-label">Avg Sleep</div>
-      <div class="stat-value">{{ avg_sleep }}h</div>
-    </div>
-  </div>
-
-  {% if has_medical_history %}
-    <details class="medical-profile" open>
-      <summary class="medical-profile-summary">
-        <span class="medical-profile-title">Medical profile</span>
-        <span class="medical-profile-toggle">›</span>
-      </summary>
-      <div class="medical-profile-body">
-        <div class="medical-meta-row">
-          {% if height_cm %}
-            <div class="medical-chip">
-              <span class="medical-chip-label">Height</span>
-              <span class="medical-chip-value">{{ height_cm }} cm</span>
-            </div>
-          {% endif %}
-          {% if weight_kg %}
-            <div class="medical-chip">
-              <span class="medical-chip-label">Weight</span>
-              <span class="medical-chip-value">{{ weight_kg }} kg</span>
-            </div>
-          {% endif %}
-          {% if bmi %}
-            <div class="medical-chip">
-              <span class="medical-chip-label">BMI</span>
-              <span class="medical-chip-value">{{ bmi }}</span>
-            </div>
+  <!-- ============ PERSON HERO BAND ============ -->
+  <div class="person-hero">
+    <div class="person-hero-inner">
+      <div class="person-hero-left">
+        <div class="person-avatar">{{ initial }}</div>
+        <div class="person-hero-text">
+          <h1 class="person-hero-name">{{ person_name }}</h1>
+          {% if person_meta %}
+            <p class="person-hero-meta">{{ person_meta }}</p>
           {% endif %}
         </div>
-
-        {% if conditions %}
-          <div class="medical-section">
-            <h4 class="medical-section-title">Medical conditions</h4>
-            <div class="medical-tags">
-              {% for c in conditions %}
-                <span class="medical-tag">{{ c }}</span>
-              {% endfor %}
-            </div>
-          </div>
-        {% endif %}
-
-        {% if previous_hospitalizations %}
-          <div class="medical-section">
-            <h4 class="medical-section-title">Previous hospitalizations</h4>
-            <p class="medical-text">{{ previous_hospitalizations }}</p>
-          </div>
-        {% endif %}
       </div>
-    </details>
-  {% endif %}
+      <div class="person-hero-actions">
+        <a href="{{ url_for('edit_profile', elderly_id=elderly_id) }}" class="hero-action-btn">
+          ✎ Edit Profile
+        </a>
+        <button class="hero-action-btn" onclick="window.print()">
+          📄 Download Report
+        </button>
+      </div>
+    </div>
+  </div>
 
-  <div class="dashboard-layout">
-    <aside class="sidebar">
-      <button class="menu-button" data-toggle="sidebar">✕ Close</button>
-      <h3 class="section-header">Daily log</h3>
-      {% if alerts|length == 0 %}
-        <p class="sidebar-empty">No days logged yet.</p>
-      {% else %}
-        <div class="day-grid">
-          {% for entry in alerts %}
-            {% set status_class = 'baseline' if entry.status == 'building baseline' else entry.status %}
-            <div class="day-card status-{{ status_class }}">
-              <div class="day-label">{{ entry.date or ('Day ' ~ entry.day) }}</div>
-              <div class="day-detail">Activity: {{ entry.movementCount }}</div>
-              <div class="day-detail">Sleep: {{ entry.sleepHours }}h · woke {{ entry.timesWokenAtNight }}x</div>
-              {% if entry.reasons and entry.reasons|length > 0 %}
-                <div class="day-reasons">
-                  Flagged:
-                  {%- for r in entry.reasons -%}
-                    {%- if r == 'movementCount' -%}Activity
-                    {%- elif r == 'sleepHours' -%}Sleep
-                    {%- elif r == 'timesWokenAtNight' -%}Wake-ups
-                    {%- elif r == 'mealsEaten' -%}Meals
-                    {%- else -%}{{ r }}{%- endif -%}
-                    {%- if not loop.last %}, {% endif -%}
-                  {%- endfor -%}
+  <div class="dashboard-content">
+
+    <!-- ============ ALERT BANNER ============ -->
+    {% if alerts|length > 0 %}
+      <div class="alert-hero {% if unusual_count > 0 %}alert-hero-warn{% else %}alert-hero-clear{% endif %}">
+        <div class="alert-hero-icon">
+          {% if unusual_count > 0 %}⚠️{% else %}✓{% endif %}
+        </div>
+        <div class="alert-hero-text">
+          <div class="alert-hero-title">
+            {% if unusual_count > 0 %}
+              {{ unusual_count }} unusual day{{ 's' if unusual_count > 1 else '' }} detected
+            {% else %}
+              All clear this month
+            {% endif %}
+          </div>
+          <div class="alert-hero-sub">
+            {% if unusual_count > 0 %}
+              Scroll through the daily log on the left to see which days were flagged and why.
+            {% else %}
+              No unusual activity patterns in the last 30 days. Everything looks normal.
+            {% endif %}
+          </div>
+        </div>
+        <a href="{{ url_for('how_it_works', elderly_id=elderly_id) }}" class="alert-hero-link">
+          How this is decided →
+        </a>
+      </div>
+    {% endif %}
+
+    <!-- ============ STAT CARDS ============ -->
+    <div class="stat-row">
+      <div class="stat-card tint-green">
+        <div class="stat-card-head">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Days Tracked</div>
+        </div>
+        <div class="stat-value">{{ alerts|length }}</div>
+        <div class="stat-footer">of the last 30 days</div>
+      </div>
+
+      <div class="stat-card tint-coral {% if unusual_count > 0 %}stat-alert{% endif %}">
+        <div class="stat-card-head">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-label">Unusual Days</div>
+        </div>
+        <div class="stat-value">{{ unusual_count }}</div>
+        <div class="stat-footer">
+          {% if trends.unusual_delta is not none %}
+            {% if trends.unusual_delta > 0 %}
+              ↑ {{ trends.unusual_delta }} more than last week
+            {% elif trends.unusual_delta < 0 %}
+              ↓ {{ -trends.unusual_delta }} fewer than last week
+            {% else %}
+              same as last week
+            {% endif %}
+          {% else %}
+            this month
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="stat-card tint-blue">
+        <div class="stat-card-head">
+          <div class="stat-icon">🏃</div>
+          <div class="stat-label">Avg Activity</div>
+        </div>
+        <div class="stat-value">{{ avg_activity }}</div>
+        <div class="stat-footer {% if trends.activity_delta and trends.activity_delta > 0 %}trend-up{% elif trends.activity_delta and trends.activity_delta < 0 %}trend-down{% endif %}">
+          {% if trends.activity_delta is not none %}
+            {% if trends.activity_delta > 0 %}↑ +{{ trends.activity_delta }}{% elif trends.activity_delta < 0 %}↓ {{ trends.activity_delta }}{% else %}— no change{% endif %}
+            <span class="trend-note">vs last week</span>
+          {% else %}
+            overall average
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="stat-card tint-purple">
+        <div class="stat-card-head">
+          <div class="stat-icon">😴</div>
+          <div class="stat-label">Avg Sleep</div>
+        </div>
+        <div class="stat-value">{{ avg_sleep }}<span class="stat-unit">h</span></div>
+        <div class="stat-footer {% if trends.sleep_delta and trends.sleep_delta > 0 %}trend-up{% elif trends.sleep_delta and trends.sleep_delta < 0 %}trend-down{% endif %}">
+          {% if trends.sleep_delta is not none %}
+            {% if trends.sleep_delta > 0 %}↑ +{{ trends.sleep_delta }}h{% elif trends.sleep_delta < 0 %}↓ {{ trends.sleep_delta }}h{% else %}— no change{% endif %}
+            <span class="trend-note">vs last week</span>
+          {% else %}
+            overall average
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MEDICAL PROFILE ============ -->
+    {% if has_medical_history %}
+      <details class="medical-profile" open>
+        <summary class="medical-profile-summary">
+          <span class="medical-profile-title">
+            <span class="medical-profile-icon">🩺</span> Medical profile
+          </span>
+          <span class="medical-profile-toggle">›</span>
+        </summary>
+        <div class="medical-profile-body">
+
+          <div class="medical-vitals">
+            {% if height_cm %}
+              <div class="vital-card">
+                <div class="vital-icon">📏</div>
+                <div class="vital-info">
+                  <div class="vital-label">Height</div>
+                  <div class="vital-value">{{ height_cm }} <span>cm</span></div>
                 </div>
-              {% endif %}
-              <div class="day-card-actions">
-                <a href="{{ url_for('edit_day', elderly_id=elderly_id, day_id=entry.id) }}"
-                   class="edit-day-link">Edit</a>
-                <form method="POST"
-                      action="{{ url_for('delete_day', elderly_id=elderly_id, day_id=entry.id) }}"
-                      onsubmit="return confirm('Delete this day? This cannot be undone.');"
-                      style="display: inline;">
-                  <button type="submit" class="delete-day-button">Delete</button>
-                </form>
+              </div>
+            {% endif %}
+            {% if weight_kg %}
+              <div class="vital-card">
+                <div class="vital-icon">⚖️</div>
+                <div class="vital-info">
+                  <div class="vital-label">Weight</div>
+                  <div class="vital-value">{{ weight_kg }} <span>kg</span></div>
+                </div>
+              </div>
+            {% endif %}
+            {% if bmi %}
+              <div class="vital-card vital-card-bmi">
+                <div class="vital-icon">💚</div>
+                <div class="vital-info">
+                  <div class="vital-label">BMI</div>
+                  <div class="vital-value">{{ bmi }} <span>{{ bmi_label }}</span></div>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+
+          {% if conditions %}
+            <div class="medical-section">
+              <h4 class="medical-section-title">Known conditions</h4>
+              <div class="medical-tags">
+                {% for c in conditions %}
+                  <span class="medical-tag">{{ c }}</span>
+                {% endfor %}
               </div>
             </div>
-          {% endfor %}
+          {% endif %}
+
+          {% if previous_hospitalizations %}
+            <div class="medical-section">
+              <h4 class="medical-section-title">Hospitalization history</h4>
+              <div class="medical-note">
+                <span class="medical-note-icon">🏥</span>
+                <p class="medical-note-text">{{ previous_hospitalizations }}</p>
+              </div>
+            </div>
+          {% endif %}
+
         </div>
-      {% endif %}
-    </aside>
+      </details>
+    {% endif %}
 
-    <div class="sidebar-overlay" data-toggle="sidebar"></div>
+    <!-- ============ MAIN LAYOUT ============ -->
+    <div class="dashboard-layout">
 
-    <div class="main-content">
-      {% if alerts|length > 0 %}
-        <div class="summary-banner {% if unusual_count > 0 %}has-alerts{% else %}all-clear{% endif %}">
-          <div class="summary-banner-icon">{% if unusual_count > 0 %}⚠️{% else %}✓{% endif %}</div>
-          <div>
-            <p class="summary-banner-title">
-              {% if unusual_count > 0 %}
-                {{ unusual_count }} unusual day{{ 's' if unusual_count > 1 else '' }} detected
-              {% else %}
-                All clear this month
-              {% endif %}
+      <!-- SIDEBAR: daily log -->
+      <aside class="sidebar">
+        <button class="menu-button" data-toggle="sidebar">✕ Close</button>
+        <div class="sidebar-header">
+          <h3 class="sidebar-title">Daily log</h3>
+          <span class="sidebar-count">{{ alerts|length }} day{{ 's' if alerts|length != 1 else '' }}</span>
+        </div>
+
+        {% if alerts|length == 0 %}
+          <p class="sidebar-empty">No days logged yet.</p>
+        {% else %}
+          <div class="day-grid">
+            {% for entry in alerts %}
+              {% set status_class = 'baseline' if entry.status == 'building baseline' else entry.status %}
+              <div class="day-card status-{{ status_class }}">
+                <div class="day-card-top">
+                  <span class="day-label">{{ entry.date or ('Day ' ~ entry.day) }}</span>
+                  <span class="day-pill">
+                    {% if entry.status == 'unusual' %}Unusual
+                    {% elif entry.status == 'building baseline' %}Baseline
+                    {% else %}Normal{% endif %}
+                  </span>
+                </div>
+                <div class="day-metrics">
+                  <div class="day-metric">
+                    <span class="day-metric-label">Activity</span>
+                    <span class="day-metric-value">{{ entry.movementCount }}</span>
+                  </div>
+                  <div class="day-metric">
+                    <span class="day-metric-label">Sleep</span>
+                    <span class="day-metric-value">{{ entry.sleepHours }}h</span>
+                  </div>
+                  <div class="day-metric">
+                    <span class="day-metric-label">Woke</span>
+                    <span class="day-metric-value">{{ entry.timesWokenAtNight }}x</span>
+                  </div>
+                </div>
+                {% if entry.reasons and entry.reasons|length > 0 %}
+                  <div class="day-reasons">
+                    {%- for r in entry.reasons -%}
+                      {%- if r == 'movementCount' -%}Activity
+                      {%- elif r == 'sleepHours' -%}Sleep
+                      {%- elif r == 'timesWokenAtNight' -%}Wake-ups
+                      {%- elif r == 'mealsEaten' -%}Meals
+                      {%- else -%}{{ r }}{%- endif -%}
+                      {%- if not loop.last %}, {% endif -%}
+                    {%- endfor -%}
+                  </div>
+                {% endif %}
+                <div class="day-card-actions">
+                  <a href="{{ url_for('edit_day', elderly_id=elderly_id, day_id=entry.id) }}"
+                     class="edit-day-link">Edit</a>
+                  <form method="POST"
+                        action="{{ url_for('delete_day', elderly_id=elderly_id, day_id=entry.id) }}"
+                        onsubmit="return confirm('Delete this day? This cannot be undone.');"
+                        style="display: inline;">
+                    <button type="submit" class="delete-day-button">Delete</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </aside>
+
+      <div class="sidebar-overlay" data-toggle="sidebar"></div>
+
+      <!-- MAIN CONTENT -->
+      <div class="main-content">
+
+        {% if alerts|length == 0 %}
+          <div class="empty-dashboard">
+            <div class="empty-icon">📋</div>
+            <h3 class="empty-title">No activity logged yet</h3>
+            <p class="empty-text">
+              Log the first day below to start building {{ person_name }}'s baseline.
+              After 7 days, the system will begin flagging unusual patterns automatically.
             </p>
-            <p class="summary-banner-sub">
-              {% if unusual_count > 0 %}
-                Review the highlighted days in the daily log below
-              {% else %}
-                No unusual activity patterns in the last 30 days
-              {% endif %}
-            </p>
+          </div>
+        {% endif %}
+
+        <!-- Log form -->
+        <div class="section-block-dash">
+          <h3 class="section-header">Log today's activity</h3>
+          <div class="input-card">
+            <form method="POST" action="{{ url_for('add_day', elderly_id=elderly_id) }}">
+              <div class="input-row">
+                <div class="input-field">
+                  <label>Wake-up hour</label>
+                  <input type="number" name="wakeUpTime" min="0" max="23" placeholder="0–23" required>
+                </div>
+                <div class="input-field">
+                  <label>Meals eaten</label>
+                  <input type="number" name="mealsEaten" min="0" max="5" placeholder="0–5" required>
+                </div>
+                <div class="input-field">
+                  <label>Activity level</label>
+                  <input type="number" name="movementCount" min="0" max="100000" placeholder="e.g. 100" required>
+                </div>
+              </div>
+              <div class="input-row">
+                <div class="input-field">
+                  <label>Sleep hours</label>
+                  <input type="number" name="sleepHours" min="0" max="24" step="0.5" placeholder="0–24" required>
+                </div>
+                <div class="input-field">
+                  <label>Times woken</label>
+                  <input type="number" name="timesWokenAtNight" min="0" max="20" placeholder="0–20" required>
+                </div>
+              </div>
+              <button class="submit-button" type="submit">Submit today's data</button>
+            </form>
           </div>
         </div>
 
-        <a href="{{ url_for('how_it_works', elderly_id=elderly_id) }}" class="transparency-link">
-          ⓘ How are these days calculated? See the exact math →
-        </a>
-      {% else %}
-        <div class="empty-dashboard">
-          <div class="empty-icon">📋</div>
-          <h3 class="empty-title">No activity logged yet</h3>
-          <p class="empty-text">
-            Log the first day below to start building {{ person_name }}'s baseline.
-            After 7 days, the system will begin flagging unusual patterns automatically.
-          </p>
-        </div>
-      {% endif %}
+        <!-- Charts -->
+        {% if alerts|length > 0 %}
+          <div class="section-block-dash">
+            <h3 class="section-header">Trends over time</h3>
+            <div class="chart-grid">
+              <div class="chart-card">
+                <div class="chart-head">
+                  <h4 class="chart-title">Sleep hours</h4>
+                  <span class="chart-legend">
+                    <span class="legend-dot legend-normal"></span>Normal
+                    <span class="legend-dot legend-alert"></span>Unusual
+                  </span>
+                </div>
+                <div style="height: 240px; position: relative;">
+                  <canvas id="sleepChart"></canvas>
+                </div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-head">
+                  <h4 class="chart-title">Activity level</h4>
+                  <span class="chart-legend">
+                    <span class="legend-dot legend-normal"></span>Normal
+                    <span class="legend-dot legend-alert"></span>Unusual
+                  </span>
+                </div>
+                <div style="height: 240px; position: relative;">
+                  <canvas id="activityChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endif %}
 
-      <h3 class="section-header">Log today's activity</h3>
-      <div class="input-card">
-        <form method="POST" action="{{ url_for('add_day', elderly_id=elderly_id) }}">
-          <div class="input-row">
-            <div class="input-field">
-              <label>Wake-up hour (0–23)</label>
-              <input type="number" name="wakeUpTime" min="0" max="23" required>
-            </div>
-            <div class="input-field">
-              <label>Meals eaten (0–5)</label>
-              <input type="number" name="mealsEaten" min="0" max="5" required>
-            </div>
-            <div class="input-field">
-              <label>Activity Level (0–100000)</label>
-              <input type="number" name="movementCount" min="0" max="100000" required>
-            </div>
-          </div>
-          <div class="input-row">
-            <div class="input-field">
-              <label>Sleep hours (0–24)</label>
-              <input type="number" name="sleepHours" min="0" max="24" step="0.5" required>
-            </div>
-            <div class="input-field">
-              <label>Times woken (0–20)</label>
-              <input type="number" name="timesWokenAtNight" min="0" max="20" required>
-            </div>
-          </div>
-          <button class="submit-button" type="submit">Submit today's data</button>
-        </form>
       </div>
-
-      {% if alerts|length > 0 %}
-        <h3 class="section-header">Trends over time</h3>
-        <div class="chart-grid">
-          <div class="chart-card">
-            <h4 class="chart-title">Sleep hours</h4>
-            <div style="height: 220px; position: relative;">
-              <canvas id="sleepChart"></canvas>
-            </div>
-          </div>
-          <div class="chart-card">
-            <h4 class="chart-title">Activity level</h4>
-            <div style="height: 220px; position: relative;">
-              <canvas id="activityChart"></canvas>
-            </div>
-          </div>
-        </div>
-      {% endif %}
     </div>
   </div>
 </div>

@@ -3,8 +3,8 @@ Family Care — Flask application.
 
 Full app: home, auth, picker, dashboard, doctors, share report, sensor intake,
 transparency page, phone accelerometer, simulated wearable integration,
-custom error pages, rate limiting, elderly-person removal, and extended
-medical profiles.
+custom error pages, rate limiting, elderly-person removal, extended medical
+profiles, and dashboard trend computation.
 """
 
 from flask import (
@@ -91,11 +91,10 @@ def get_lan_ip():
 
 
 # ============================================================
-# Auto-migrations for tables that gained columns over time
+# Auto-migrations
 # ============================================================
 
 def _ensure_elderly_columns():
-    """Add profile columns to elderly_people if they aren't there yet."""
     existing = {r['name'] for r in query_all("PRAGMA table_info(elderly_people)")}
     migrations = [
         ('age',                       'INTEGER'),
@@ -128,7 +127,6 @@ def _ensure_device_columns():
                 execute(f"ALTER TABLE devices ADD COLUMN {col} {typ}")
             except Exception:
                 pass
-
     try:
         execute("UPDATE devices SET active = 0 WHERE active = 1 AND brand IS NOT NULL")
     except Exception:
@@ -151,7 +149,6 @@ def _wearable_worker(device_id, elderly_id, stop_event):
     while not stop_event.is_set():
         delta = random.randint(-10, 10)
         last = max(75, min(130, last + delta))
-
         values = {
             'wakeUpTime': 7,
             'mealsEaten': 3,
@@ -161,13 +158,9 @@ def _wearable_worker(device_id, elderly_id, stop_event):
         }
         try:
             _upsert_day(elderly_id, values)
-            execute(
-                'UPDATE devices SET lastReading = ? WHERE id = ?',
-                (last, device_id)
-            )
+            execute('UPDATE devices SET lastReading = ? WHERE id = ?', (last, device_id))
         except Exception:
             pass
-
         stop_event.wait(30)
 
 
@@ -320,20 +313,14 @@ def picker():
 
 
 def _validate_elderly_form(form):
-    """
-    Parse + validate the elderly person profile form.
-    Returns (errors:list, values:dict) with all 8 profile fields.
-    """
     errors = []
     values = {}
 
-    # Name (required, 2+ chars)
     name = (form.get('name') or '').strip()
     if len(name) < 2:
         errors.append('Name must be at least 2 characters.')
     values['name'] = name or None
 
-    # Age (optional, 0-120 integer)
     age_raw = (form.get('age') or '').strip()
     if age_raw:
         try:
@@ -347,14 +334,10 @@ def _validate_elderly_form(form):
     else:
         values['age'] = None
 
-    # Gender (optional, one of three values)
     gender = (form.get('gender') or '').strip() or None
     values['gender'] = gender if gender in ('Male', 'Female', 'Other') else None
-
-    # Relationship (optional, free text)
     values['relationship'] = (form.get('relationship') or '').strip() or None
 
-    # Height in cm (optional, 30-250 integer)
     height_raw = (form.get('height_cm') or '').strip()
     if height_raw:
         try:
@@ -368,7 +351,6 @@ def _validate_elderly_form(form):
     else:
         values['height_cm'] = None
 
-    # Weight in kg (optional, 5-300, allows decimals)
     weight_raw = (form.get('weight_kg') or '').strip()
     if weight_raw:
         try:
@@ -382,14 +364,12 @@ def _validate_elderly_form(form):
     else:
         values['weight_kg'] = None
 
-    # Medical conditions (optional, free text, max 1000 chars)
     conditions = (form.get('medical_conditions') or '').strip() or None
     if conditions and len(conditions) > 1000:
         errors.append('Medical conditions list is too long (max 1000 characters).')
         conditions = conditions[:1000]
     values['medical_conditions'] = conditions
 
-    # Previous hospitalizations (optional, free text, max 1000 chars)
     hospital = (form.get('previous_hospitalizations') or '').strip() or None
     if hospital and len(hospital) > 1000:
         errors.append('Hospitalization history is too long (max 1000 characters).')
@@ -470,11 +450,6 @@ def edit_profile(elderly_id):
 
 @app.route('/remove-elderly/<int:elderly_id>', methods=['POST'])
 def remove_elderly(elderly_id):
-    """
-    Remove a family member from the current user's list.
-    If this was the last user linked, deletes the elderly person
-    and all their related data.
-    """
     guard = login_required()
     if guard:
         return guard
@@ -488,13 +463,11 @@ def remove_elderly(elderly_id):
 
     person_name = person['name']
 
-    # Step 1: remove this user's link
     execute(
         'DELETE FROM user_elderly_access WHERE userId = ? AND elderlyId = ?',
         (current_user_id(), elderly_id)
     )
 
-    # Step 2: any other user still linked?
     remaining = query_one(
         'SELECT COUNT(*) as c FROM user_elderly_access WHERE elderlyId = ?',
         (elderly_id,)
@@ -576,7 +549,31 @@ def dashboard(elderly_id):
     avg_sleep = round(sum(a['sleepHours'] for a in alerts) / total, 1) if total else 0.0
     initial = person['name'][0].upper() if person['name'] else '?'
 
-    # Compact meta line: "72 years · Female · Mother"
+    # ---------- Trend computation (this week vs. previous week) ----------
+    def window_stats(entries):
+        if not entries:
+            return None
+        n = len(entries)
+        return {
+            'avg_activity': round(sum(e['movementCount'] for e in entries) / n),
+            'avg_sleep':    round(sum(e['sleepHours'] for e in entries) / n, 1),
+            'unusual':      sum(1 for e in entries if e['status'] == 'unusual'),
+            'count':        n,
+        }
+
+    this_week = alerts[-7:] if len(alerts) >= 7 else alerts
+    prev_week = alerts[-14:-7] if len(alerts) >= 14 else []
+
+    tw = window_stats(this_week)
+    pw = window_stats(prev_week)
+
+    trends = {
+        'activity_delta': (tw['avg_activity'] - pw['avg_activity']) if (tw and pw) else None,
+        'sleep_delta':    round(tw['avg_sleep'] - pw['avg_sleep'], 1) if (tw and pw) else None,
+        'unusual_delta':  (tw['unusual'] - pw['unusual']) if (tw and pw) else None,
+    }
+
+    # ---------- Compact meta line ----------
     meta_parts = []
     if person.get('age'):
         meta_parts.append(f"{person['age']} years")
@@ -586,13 +583,22 @@ def dashboard(elderly_id):
         meta_parts.append(person['relationship'])
     person_meta = ' · '.join(meta_parts)
 
-    # BMI from height + weight (if both present)
+    # ---------- BMI ----------
     bmi = None
+    bmi_label = None
     if person.get('height_cm') and person.get('weight_kg'):
         h_m = person['height_cm'] / 100
         bmi = round(person['weight_kg'] / (h_m * h_m), 1)
+        if bmi < 18.5:
+            bmi_label = 'Underweight'
+        elif bmi < 25:
+            bmi_label = 'Normal'
+        elif bmi < 30:
+            bmi_label = 'Overweight'
+        else:
+            bmi_label = 'Obese'
 
-    # Split medical conditions on commas for nicer display
+    # ---------- Conditions split ----------
     conditions_raw = person.get('medical_conditions') or ''
     conditions = [c.strip() for c in conditions_raw.split(',') if c.strip()]
 
@@ -611,9 +617,11 @@ def dashboard(elderly_id):
         unusual_count=unusual_count,
         avg_activity=avg_activity,
         avg_sleep=avg_sleep,
+        trends=trends,
         height_cm=person.get('height_cm'),
         weight_kg=person.get('weight_kg'),
         bmi=bmi,
+        bmi_label=bmi_label,
         conditions=conditions,
         previous_hospitalizations=person.get('previous_hospitalizations'),
         has_medical_history=has_medical_history,
@@ -771,7 +779,6 @@ def how_it_works(elderly_id):
 def connect_sensor():
     lan_ip = get_lan_ip()
     lan_url = f"http://{lan_ip}:4000/connect-sensor"
-
     devices = query_all("""
         SELECT devices.apiKey, elderly_people.name AS personName
         FROM devices
@@ -779,7 +786,6 @@ def connect_sensor():
         WHERE devices.brand IS NULL
         ORDER BY elderly_people.name ASC
     """)
-
     return render_template('connect_sensor.html', lan_url=lan_url, devices=devices)
 
 
@@ -896,7 +902,6 @@ def api_disconnect_wearable(device_id):
 
     _stop_wearable(device_id)
     execute('UPDATE devices SET active = 0 WHERE id = ?', (device_id,))
-
     return {'success': True}
 
 
@@ -1091,7 +1096,6 @@ def add_doctor():
         return guard
 
     elderly_id = request.form.get('elderly_id')
-
     name = (request.form.get('name') or '').strip()
     specialty = (request.form.get('specialty') or '').strip()
     hospital = (request.form.get('hospital') or '').strip()
@@ -1202,7 +1206,7 @@ def share_report(elderly_id, doctor_id):
 
 
 # ============================================================
-# IoT sensor intake (device-authenticated, rate-limited)
+# IoT sensor intake
 # ============================================================
 
 @app.route('/api/sensor-data', methods=['POST'])
