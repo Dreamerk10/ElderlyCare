@@ -1,5 +1,8 @@
 """
 Family Care — Flask application.
+
+Username-based auth, picker, dashboard, doctors, share report, sensor intake,
+transparency page, wearable integration, and extended medical profiles.
 """
 
 from flask import (
@@ -25,7 +28,7 @@ init_db()
 
 
 # ============================================================
-# Password helpers
+# Password hashing helpers
 # ============================================================
 
 _HASH_PREFIXES = ('pbkdf2:', 'scrypt:')
@@ -51,7 +54,7 @@ def verify_password(stored, submitted):
 
 
 # ============================================================
-# Rate limiting
+# Rate limiting for the IoT sensor endpoint
 # ============================================================
 
 _sensor_hits = defaultdict(list)
@@ -71,34 +74,22 @@ def _rate_limited(ip):
 
 
 # ============================================================
-# Site stats (live numbers for the home page)
+# Site stats for the home page
 # ============================================================
 
 def _site_stats():
-    """
-    Real numbers pulled from the database.
-    Used on the home page to show live activity.
-    """
     try:
         elderly = query_one('SELECT COUNT(*) as c FROM elderly_people')['c']
         users = query_one('SELECT COUNT(*) as c FROM users')['c']
         logs = query_one('SELECT COUNT(*) as c FROM logs')['c']
-        devices = query_one(
-            "SELECT COUNT(*) as c FROM devices WHERE brand IS NOT NULL"
-        )['c']
+        devices = query_one("SELECT COUNT(*) as c FROM devices WHERE brand IS NOT NULL")['c']
     except Exception:
         elderly = users = logs = devices = 0
-
-    return {
-        'elderly': elderly,
-        'users': users,
-        'logs': logs,
-        'devices': devices,
-    }
+    return {'elderly': elderly, 'users': users, 'logs': logs, 'devices': devices}
 
 
 # ============================================================
-# LAN IP
+# LAN IP utility
 # ============================================================
 
 def get_lan_ip():
@@ -115,24 +106,6 @@ def get_lan_ip():
 # ============================================================
 # Auto-migrations
 # ============================================================
-
-def _ensure_user_columns():
-    existing = {r['name'] for r in query_all("PRAGMA table_info(users)")}
-    if 'email' not in existing:
-        try:
-            execute("ALTER TABLE users ADD COLUMN email TEXT")
-        except Exception:
-            pass
-
-
-def _backfill_user_emails():
-    users = query_all("SELECT id, username FROM users WHERE email IS NULL OR email = ''")
-    for u in users:
-        email = f"{u['username']}@familycare.local"
-        execute("UPDATE users SET email = ? WHERE id = ?", (email, u['id']))
-    if users:
-        print(f'[migration] Backfilled {len(users)} user email(s)')
-
 
 def _ensure_elderly_columns():
     existing = {r['name'] for r in query_all("PRAGMA table_info(elderly_people)")}
@@ -167,38 +140,8 @@ def _ensure_device_columns():
         pass
 
 
-_ensure_user_columns()
-_backfill_user_emails()
 _ensure_device_columns()
 _ensure_elderly_columns()
-
-
-# ============================================================
-# Username + email helpers
-# ============================================================
-
-def _unique_username(base):
-    base = (base or 'user').strip() or 'user'
-    candidate = base
-    n = 2
-    while query_one('SELECT id FROM users WHERE username = ?', (candidate,)):
-        candidate = f"{base}{n}"
-        n += 1
-        if n > 9999:
-            candidate = f"{base}_{secrets.token_hex(3)}"
-            break
-    return candidate
-
-
-def _is_valid_email(email):
-    if not email or len(email) < 5 or len(email) > 120:
-        return False
-    if email.count('@') != 1:
-        return False
-    local, _, domain = email.partition('@')
-    if not local or not domain or '.' not in domain:
-        return False
-    return True
 
 
 # ============================================================
@@ -286,20 +229,17 @@ def home():
 
 @app.route('/story')
 def story():
-    """Meet Kamla — the human story behind the project."""
-    # Try to pull Kamla from the DB so the story links to real data
     kamla = query_one("SELECT * FROM elderly_people WHERE name LIKE 'Kamla%' LIMIT 1")
     return render_template('story.html', kamla=kamla)
 
 
 @app.route('/team')
 def team():
-    """The 5-person team and how the work was split."""
     return render_template('team.html')
 
 
 # ============================================================
-# Auth
+# Auth (username-based)
 # ============================================================
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -307,25 +247,21 @@ def login():
     if request.method == 'GET':
         return render_template('login.html')
 
-    email = (request.form.get('email') or '').strip().lower()
+    username = (request.form.get('username') or '').strip()
     password = (request.form.get('password') or '').strip()
 
-    if not email or not password:
-        flash('Please enter both email and password.', 'error')
+    if not username or not password:
+        flash('Please enter both username and password.', 'error')
         return redirect(url_for('login'))
 
-    if '@' in email:
-        user = query_one('SELECT * FROM users WHERE LOWER(email) = ?', (email,))
-    else:
-        user = query_one('SELECT * FROM users WHERE username = ?', (email,))
-
+    user = query_one('SELECT * FROM users WHERE username = ?', (username,))
     if not user:
-        flash('Incorrect email or password.', 'error')
+        flash('Incorrect username or password.', 'error')
         return redirect(url_for('login'))
 
     ok, needs_upgrade = verify_password(user['password'], password)
     if not ok:
-        flash('Incorrect email or password.', 'error')
+        flash('Incorrect username or password.', 'error')
         return redirect(url_for('login'))
 
     if needs_upgrade:
@@ -336,7 +272,6 @@ def login():
 
     session['user_id'] = user['id']
     session['username'] = user['username']
-    session['email'] = user.get('email')
     flash(f"Welcome back, {user['username']}!", 'success')
     return redirect(url_for('picker'))
 
@@ -346,33 +281,23 @@ def signup():
     if request.method == 'GET':
         return render_template('signup.html')
 
-    email = (request.form.get('email') or '').strip().lower()
+    username = (request.form.get('username') or '').strip()
     password = (request.form.get('password') or '').strip()
-    display_name = (request.form.get('display_name') or '').strip()
 
-    if not _is_valid_email(email):
-        flash('Please enter a valid email address.', 'error')
+    if len(username) < 3 or len(password) < 3:
+        flash('Username and password must be at least 3 characters.', 'error')
         return redirect(url_for('signup'))
 
-    if len(password) < 3:
-        flash('Password must be at least 3 characters.', 'error')
+    if query_one('SELECT id FROM users WHERE username = ?', (username,)):
+        flash('That username is already taken.', 'error')
         return redirect(url_for('signup'))
-
-    if query_one('SELECT id FROM users WHERE LOWER(email) = ?', (email,)):
-        flash('That email is already registered.', 'error')
-        return redirect(url_for('signup'))
-
-    if not display_name:
-        display_name = email.split('@')[0]
-    username = _unique_username(display_name)
 
     user_id = execute(
-        'INSERT INTO users (username, email, password) VALUES (?, ?, ?)',
-        (username, email, hash_password(password))
+        'INSERT INTO users (username, password) VALUES (?, ?)',
+        (username, hash_password(password))
     )
     session['user_id'] = user_id
     session['username'] = username
-    session['email'] = email
     flash(f'Account created. Welcome, {username}!', 'success')
     return redirect(url_for('picker'))
 
@@ -844,7 +769,7 @@ def how_it_works(elderly_id):
 
 
 # ============================================================
-# Sensor
+# Phone sensor
 # ============================================================
 
 @app.route('/connect-sensor')
@@ -1115,7 +1040,7 @@ def delete_day(elderly_id, day_id):
 
 
 # ============================================================
-# Doctors
+# Doctors + Share Report
 # ============================================================
 
 @app.route('/doctors/<int:elderly_id>')

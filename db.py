@@ -62,6 +62,7 @@ def init_db():
                 CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     username TEXT UNIQUE NOT NULL,
+                    email TEXT UNIQUE,
                     password TEXT NOT NULL
                 );
 
@@ -96,6 +97,18 @@ def init_db():
                     timesWokenAtNight INTEGER,
                     medicineTaken INTEGER,
                     FOREIGN KEY (elderlyId) REFERENCES elderly_people(id)
+                );
+
+                CREATE TABLE IF NOT EXISTS day_notes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    elderlyId INTEGER NOT NULL,
+                    logId INTEGER NOT NULL,
+                    userId INTEGER NOT NULL,
+                    noteText TEXT NOT NULL,
+                    createdAt TEXT NOT NULL,
+                    FOREIGN KEY (elderlyId) REFERENCES elderly_people(id),
+                    FOREIGN KEY (logId) REFERENCES logs(id),
+                    FOREIGN KEY (userId) REFERENCES users(id)
                 );
 
                 CREATE TABLE IF NOT EXISTS devices (
