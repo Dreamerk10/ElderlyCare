@@ -22,7 +22,6 @@
 
 <div class="dashboard-body">
 
-  <!-- ============ PERSON HERO BAND ============ -->
   <div class="person-hero">
     <div class="person-hero-inner">
       <div class="person-hero-left">
@@ -47,7 +46,6 @@
 
   <div class="dashboard-content">
 
-    <!-- ============ ALERT BANNER ============ -->
     {% if alerts|length > 0 %}
       <div class="alert-hero {% if unusual_count > 0 %}alert-hero-warn{% else %}alert-hero-clear{% endif %}">
         <div class="alert-hero-icon">
@@ -63,9 +61,9 @@
           </div>
           <div class="alert-hero-sub">
             {% if unusual_count > 0 %}
-              Scroll through the daily log on the left to see which days were flagged and why.
+              Add a note if you know what happened — it helps the rest of the family.
             {% else %}
-              No unusual activity patterns in the last 30 days. Everything looks normal.
+              No unusual activity patterns in the last 30 days.
             {% endif %}
           </div>
         </div>
@@ -75,7 +73,6 @@
       </div>
     {% endif %}
 
-    <!-- ============ STAT CARDS ============ -->
     <div class="stat-row">
       <div class="stat-card tint-green">
         <div class="stat-card-head">
@@ -94,16 +91,10 @@
         <div class="stat-value">{{ unusual_count }}</div>
         <div class="stat-footer">
           {% if trends.unusual_delta is not none %}
-            {% if trends.unusual_delta > 0 %}
-              ↑ {{ trends.unusual_delta }} more than last week
-            {% elif trends.unusual_delta < 0 %}
-              ↓ {{ -trends.unusual_delta }} fewer than last week
-            {% else %}
-              same as last week
-            {% endif %}
-          {% else %}
-            this month
-          {% endif %}
+            {% if trends.unusual_delta > 0 %}↑ {{ trends.unusual_delta }} more than last week
+            {% elif trends.unusual_delta < 0 %}↓ {{ -trends.unusual_delta }} fewer than last week
+            {% else %}same as last week{% endif %}
+          {% else %}this month{% endif %}
         </div>
       </div>
 
@@ -117,9 +108,7 @@
           {% if trends.activity_delta is not none %}
             {% if trends.activity_delta > 0 %}↑ +{{ trends.activity_delta }}{% elif trends.activity_delta < 0 %}↓ {{ trends.activity_delta }}{% else %}— no change{% endif %}
             <span class="trend-note">vs last week</span>
-          {% else %}
-            overall average
-          {% endif %}
+          {% else %}overall average{% endif %}
         </div>
       </div>
 
@@ -133,14 +122,11 @@
           {% if trends.sleep_delta is not none %}
             {% if trends.sleep_delta > 0 %}↑ +{{ trends.sleep_delta }}h{% elif trends.sleep_delta < 0 %}↓ {{ trends.sleep_delta }}h{% else %}— no change{% endif %}
             <span class="trend-note">vs last week</span>
-          {% else %}
-            overall average
-          {% endif %}
+          {% else %}overall average{% endif %}
         </div>
       </div>
     </div>
 
-    <!-- ============ MEDICAL PROFILE ============ -->
     {% if has_medical_history %}
       <details class="medical-profile" open>
         <summary class="medical-profile-summary">
@@ -206,10 +192,8 @@
       </details>
     {% endif %}
 
-    <!-- ============ MAIN LAYOUT ============ -->
     <div class="dashboard-layout">
 
-      <!-- SIDEBAR: daily log -->
       <aside class="sidebar">
         <button class="menu-button" data-toggle="sidebar">✕ Close</button>
         <div class="sidebar-header">
@@ -223,7 +207,8 @@
           <div class="day-grid">
             {% for entry in alerts %}
               {% set status_class = 'baseline' if entry.status == 'building baseline' else entry.status %}
-              <div class="day-card status-{{ status_class }}">
+              <div class="day-card status-{{ status_class }}" data-log-id="{{ entry.id }}">
+
                 <div class="day-card-top">
                   <span class="day-label">{{ entry.date or ('Day ' ~ entry.day) }}</span>
                   <span class="day-pill">
@@ -232,6 +217,7 @@
                     {% else %}Normal{% endif %}
                   </span>
                 </div>
+
                 <div class="day-metrics">
                   <div class="day-metric">
                     <span class="day-metric-label">Activity</span>
@@ -246,6 +232,7 @@
                     <span class="day-metric-value">{{ entry.timesWokenAtNight }}x</span>
                   </div>
                 </div>
+
                 {% if entry.reasons and entry.reasons|length > 0 %}
                   <div class="day-reasons">
                     {%- for r in entry.reasons -%}
@@ -258,6 +245,64 @@
                     {%- endfor -%}
                   </div>
                 {% endif %}
+
+                <!-- ========== NOTES ========== -->
+                <div class="day-notes" id="notes-{{ entry.id }}">
+                  {% for note in entry.notes %}
+                    <div class="day-note note-cat-{{ note.category }}"
+                         data-note-id="{{ note.id }}">
+                      <div class="day-note-header">
+                        <span class="day-note-category">
+                          {{ note.categoryIcon }} {{ note.categoryLabel }}
+                        </span>
+                        {% if note.authorName == current_username %}
+                          <button type="button"
+                                  class="day-note-delete"
+                                  data-delete-note="{{ note.id }}"
+                                  title="Delete this note">×</button>
+                        {% endif %}
+                      </div>
+                      <div class="day-note-text">{{ note.noteText }}</div>
+                      <div class="day-note-meta">
+                        {{ note.authorName }} · {{ note.displayTime }}
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+
+                <button type="button"
+                        class="day-note-toggle"
+                        data-toggle-note="{{ entry.id }}">
+                  + Add a note
+                </button>
+
+                <div class="day-note-form" id="note-form-{{ entry.id }}" hidden>
+                  <div class="day-note-cats">
+                    {% for key, cat in note_categories.items() %}
+                      <button type="button"
+                              class="day-note-cat-btn {% if loop.first %}active{% endif %}"
+                              data-cat="{{ key }}"
+                              data-cat-for="{{ entry.id }}">
+                        <span class="cat-icon">{{ cat.icon }}</span>
+                        <span class="cat-label">{{ cat.label }}</span>
+                      </button>
+                    {% endfor %}
+                  </div>
+                  <textarea class="day-note-input"
+                            placeholder="e.g. Nephew's wedding — out late, missed tablets"
+                            maxlength="500"
+                            rows="2"
+                            data-note-input="{{ entry.id }}"></textarea>
+                  <div class="day-note-form-actions">
+                    <span class="day-note-hint">Ctrl+Enter to save</span>
+                    <button type="button" class="day-note-cancel"
+                            data-cancel-note="{{ entry.id }}">Cancel</button>
+                    <button type="button" class="submit-button day-note-submit"
+                            data-submit-note="{{ entry.id }}">Save note</button>
+                  </div>
+                  <div class="day-note-error" id="note-error-{{ entry.id }}" hidden></div>
+                </div>
+
                 <div class="day-card-actions">
                   <a href="{{ url_for('edit_day', elderly_id=elderly_id, day_id=entry.id) }}"
                      class="edit-day-link">Edit</a>
@@ -268,6 +313,7 @@
                     <button type="submit" class="delete-day-button">Delete</button>
                   </form>
                 </div>
+
               </div>
             {% endfor %}
           </div>
@@ -276,7 +322,6 @@
 
       <div class="sidebar-overlay" data-toggle="sidebar"></div>
 
-      <!-- MAIN CONTENT -->
       <div class="main-content">
 
         {% if alerts|length == 0 %}
@@ -290,7 +335,6 @@
           </div>
         {% endif %}
 
-        <!-- Log form -->
         <div class="section-block-dash">
           <h3 class="section-header">Log today's activity</h3>
           <div class="input-card">
@@ -324,7 +368,6 @@
           </div>
         </div>
 
-        <!-- Charts -->
         {% if alerts|length > 0 %}
           <div class="section-block-dash">
             <h3 class="section-header">Trends over time</h3>
@@ -363,5 +406,10 @@
 </div>
 
 <script id="alerts-data" type="application/json">{{ alerts|tojson }}</script>
+<script>
+  window.__elderlyId = {{ elderly_id }};
+  window.__currentUsername = {{ current_username|tojson }};
+</script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='notes.js') }}"></script>
 {% endblock %}

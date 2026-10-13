@@ -1,8 +1,5 @@
 """
 Family Care — Flask application.
-
-Username-based auth, picker, dashboard, doctors, share report, sensor intake,
-transparency page, wearable integration, and extended medical profiles.
 """
 
 from flask import (
@@ -28,7 +25,7 @@ init_db()
 
 
 # ============================================================
-# Password hashing helpers
+# Password hashing
 # ============================================================
 
 _HASH_PREFIXES = ('pbkdf2:', 'scrypt:')
@@ -54,7 +51,7 @@ def verify_password(stored, submitted):
 
 
 # ============================================================
-# Rate limiting for the IoT sensor endpoint
+# Rate limiting
 # ============================================================
 
 _sensor_hits = defaultdict(list)
@@ -74,7 +71,7 @@ def _rate_limited(ip):
 
 
 # ============================================================
-# Site stats for the home page
+# Site stats
 # ============================================================
 
 def _site_stats():
@@ -89,7 +86,7 @@ def _site_stats():
 
 
 # ============================================================
-# LAN IP utility
+# LAN IP
 # ============================================================
 
 def get_lan_ip():
@@ -140,8 +137,19 @@ def _ensure_device_columns():
         pass
 
 
+def _ensure_note_columns():
+    """Add the category column to day_notes if an older version created it first."""
+    existing = {r['name'] for r in query_all("PRAGMA table_info(day_notes)")}
+    if 'category' not in existing:
+        try:
+            execute("ALTER TABLE day_notes ADD COLUMN category TEXT DEFAULT 'general'")
+        except Exception:
+            pass
+
+
 _ensure_device_columns()
 _ensure_elderly_columns()
+_ensure_note_columns()
 
 
 # ============================================================
@@ -495,6 +503,7 @@ def remove_elderly(elderly_id):
 
     if remaining['c'] == 0:
         _stop_all_wearables_for_elderly(elderly_id)
+        execute('DELETE FROM day_notes WHERE elderlyId = ?', (elderly_id,))
         execute('DELETE FROM report_shares WHERE elderlyId = ?', (elderly_id,))
         execute('DELETE FROM devices WHERE elderlyId = ?', (elderly_id,))
         execute('DELETE FROM logs WHERE elderlyId = ?', (elderly_id,))
@@ -507,6 +516,142 @@ def remove_elderly(elderly_id):
 
 
 # ============================================================
+# Day notes
+# ============================================================
+
+NOTE_CATEGORIES = {
+    'reason':      {'label': 'Why unusual',  'icon': '💭'},
+    'doctor':      {'label': 'Doctor visit', 'icon': '🩺'},
+    'general':     {'label': 'General note', 'icon': '📝'},
+}
+
+
+def _format_note_time(iso_string):
+    """Turn an ISO timestamp into 'Oct 4 · 2:47 PM'."""
+    try:
+        dt = datetime.fromisoformat(iso_string)
+        return dt.strftime('%b %d · %I:%M %p').replace(' 0', ' ')
+    except Exception:
+        return iso_string
+
+
+def _notes_by_log(elderly_id):
+    """Return {logId: [note, note, ...]} for an elderly person."""
+    rows = query_all("""
+        SELECT day_notes.id, day_notes.logId, day_notes.noteText,
+               day_notes.category, day_notes.createdAt,
+               users.username AS authorName
+        FROM day_notes
+        JOIN users ON users.id = day_notes.userId
+        WHERE day_notes.elderlyId = ?
+        ORDER BY day_notes.id ASC
+    """, (elderly_id,))
+
+    grouped = defaultdict(list)
+    for r in rows:
+        cat = r.get('category') or 'general'
+        cat_info = NOTE_CATEGORIES.get(cat, NOTE_CATEGORIES['general'])
+        r['categoryLabel'] = cat_info['label']
+        r['categoryIcon'] = cat_info['icon']
+        r['displayTime'] = _format_note_time(r['createdAt'])
+        grouped[r['logId']].append(r)
+    return grouped
+
+
+@app.route('/api/add-note', methods=['POST'])
+def api_add_note():
+    if not current_user_id():
+        return {'error': 'Not logged in'}, 401
+
+    body = request.get_json(silent=True) or {}
+    elderly_id = body.get('elderlyId')
+    log_id = body.get('logId')
+    text = (body.get('text') or '').strip()
+    category = (body.get('category') or 'general').strip()
+
+    if category not in NOTE_CATEGORIES:
+        category = 'general'
+
+    if not text:
+        return {'error': 'Note cannot be empty'}, 400
+
+    if len(text) > 500:
+        return {'error': 'Note must be under 500 characters'}, 400
+
+    try:
+        elderly_id = int(elderly_id)
+        log_id = int(log_id)
+    except (ValueError, TypeError):
+        return {'error': 'Invalid day reference'}, 400
+
+    if not user_can_see(current_user_id(), elderly_id):
+        return {'error': 'Not authorised'}, 403
+
+    log_row = query_one(
+        'SELECT id FROM logs WHERE id = ? AND elderlyId = ?',
+        (log_id, elderly_id)
+    )
+    if not log_row:
+        return {'error': 'That day could not be found'}, 404
+
+    created_at = datetime.now().isoformat()
+    note_id = execute("""
+        INSERT INTO day_notes (elderlyId, logId, userId, category, noteText, createdAt)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (elderly_id, log_id, current_user_id(), category, text, created_at))
+
+    user = query_one('SELECT username FROM users WHERE id = ?', (current_user_id(),))
+    cat_info = NOTE_CATEGORIES.get(category, NOTE_CATEGORIES['general'])
+
+    return {
+        'success': True,
+        'note': {
+            'id': note_id,
+            'logId': log_id,
+            'noteText': text,
+            'category': category,
+            'categoryLabel': cat_info['label'],
+            'categoryIcon': cat_info['icon'],
+            'createdAt': created_at,
+            'authorName': user['username'] if user else 'Someone',
+            'displayTime': _format_note_time(created_at),
+        }
+    }
+
+
+@app.route('/api/notes/<int:elderly_id>')
+def api_notes(elderly_id):
+    if not current_user_id():
+        return {'error': 'Not logged in'}, 401
+
+    if not user_can_see(current_user_id(), elderly_id):
+        return {'error': 'Not authorised'}, 403
+
+    grouped = _notes_by_log(elderly_id)
+    return {'notes': {str(k): v for k, v in grouped.items()}}
+
+
+@app.route('/api/delete-note/<int:note_id>', methods=['POST'])
+def api_delete_note(note_id):
+    if not current_user_id():
+        return {'error': 'Not logged in'}, 401
+
+    note = query_one('SELECT * FROM day_notes WHERE id = ?', (note_id,))
+    if not note:
+        return {'error': 'Note not found'}, 404
+
+    if not user_can_see(current_user_id(), note['elderlyId']):
+        return {'error': 'Not authorised'}, 403
+
+    # Only the author can delete their own note
+    if note['userId'] != current_user_id():
+        return {'error': 'You can only delete your own notes'}, 403
+
+    execute('DELETE FROM day_notes WHERE id = ?', (note_id,))
+    return {'success': True}
+
+
+# ============================================================
 # Dashboard
 # ============================================================
 
@@ -516,6 +661,8 @@ def compute_alerts(elderly_id):
         (elderly_id,)
     )
 
+    notes_by_log = _notes_by_log(elderly_id)
+
     results = []
     for i, log in enumerate(logs):
         base = {
@@ -524,6 +671,7 @@ def compute_alerts(elderly_id):
             'sleepHours': log['sleepHours'],
             'timesWokenAtNight': log['timesWokenAtNight'],
             'mealsEaten': log['mealsEaten'],
+            'notes': notes_by_log.get(log['id'], []),
         }
         if i < 7:
             base.update({'flagged': False, 'status': 'building baseline',
@@ -631,6 +779,8 @@ def dashboard(elderly_id):
         conditions=conditions,
         previous_hospitalizations=person.get('previous_hospitalizations'),
         has_medical_history=has_medical_history,
+        current_username=session.get('username'),
+        note_categories=NOTE_CATEGORIES,
     )
 
 
@@ -1034,6 +1184,7 @@ def delete_day(elderly_id, day_id):
     if not user_can_see(current_user_id(), elderly_id):
         abort(403)
 
+    execute('DELETE FROM day_notes WHERE logId = ?', (day_id,))
     execute('DELETE FROM logs WHERE id = ?', (day_id,))
     flash('Day removed.', 'success')
     return redirect(url_for('dashboard', elderly_id=elderly_id))
@@ -1117,6 +1268,8 @@ def _build_summary(elderly_id):
     if not person or not logs:
         return None
 
+    notes_by_log = _notes_by_log(elderly_id)
+
     unusual_count = 0
     for i in range(7, len(logs)):
         window = logs[i - 7:i]
@@ -1140,6 +1293,10 @@ def _build_summary(elderly_id):
         label = r.get('date') or f"Day {r['day']}"
         lines.append(f"  {label} — Activity: {r['movementCount']}, "
                      f"Sleep: {r['sleepHours']}h, Woke: {r['timesWokenAtNight']}x")
+        for note in notes_by_log.get(r['id'], []):
+            lines.append(f"    [{note['categoryLabel']}] "
+                         f"{note['authorName']}: {note['noteText']}")
+
     lines.extend([
         "", "Note: this summary was generated automatically by the Family Care monitoring system.",
         "It is not a medical diagnosis — please review alongside the patient history."

@@ -104,6 +104,7 @@ def init_db():
                     elderlyId INTEGER NOT NULL,
                     logId INTEGER NOT NULL,
                     userId INTEGER NOT NULL,
+                    category TEXT NOT NULL DEFAULT 'general',
                     noteText TEXT NOT NULL,
                     createdAt TEXT NOT NULL,
                     FOREIGN KEY (elderlyId) REFERENCES elderly_people(id),

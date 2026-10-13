@@ -3813,3 +3813,292 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb { background-color: #4A443E; b
   .live-stats-dot { animation: none; }
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+
+
+
+/* ============================================================
+   DAY NOTES — context notes on day cards
+   ============================================================ */
+
+.day-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.day-note {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  position: relative;
+  border-left: 3px solid #9A9385;
+  background: #F8F6F1;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+/* Category coloring */
+.day-note.note-cat-reason {
+  background: #FCF0E8;
+  border-left-color: #D97A5F;
+}
+.day-note.note-cat-doctor {
+  background: #E8EEF5;
+  border-left-color: #6B8EB0;
+}
+.day-note.note-cat-general {
+  background: #F5F3EE;
+  border-left-color: #9A9385;
+}
+
+.day-note-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.day-note-category {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #5C554A;
+}
+.day-note.note-cat-reason .day-note-category { color: #A8492F; }
+.day-note.note-cat-doctor .day-note-category { color: #3F6288; }
+.day-note.note-cat-general .day-note-category { color: #7A7368; }
+
+.day-note-delete {
+  background: none;
+  border: none;
+  color: #9A9385;
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 4px;
+  font-family: inherit;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+.day-note-delete:hover {
+  background: rgba(168, 73, 47, 0.12);
+  color: #A8492F;
+}
+
+.day-note-text {
+  color: #3A362F;
+  font-size: 12px;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  margin-bottom: 4px;
+}
+
+.day-note-meta {
+  font-size: 10px;
+  color: #9A9385;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+
+/* Toggle button */
+.day-note-toggle {
+  background: none;
+  border: 1px dashed #D5CFC1;
+  color: #6B8F71;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 5px 10px;
+  margin-top: 4px;
+  text-align: center;
+  font-family: inherit;
+  letter-spacing: 0.2px;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+.day-note-toggle:hover {
+  background: #F3F7F2;
+  border-color: #6B8F71;
+  border-style: solid;
+}
+
+/* Inline form */
+.day-note-form {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #E5DFD3;
+  animation: softPop 0.25s ease;
+}
+
+.day-note-cats {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.day-note-cat-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #E5DFD3;
+  border-radius: 8px;
+  background: white;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #7A7368;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.day-note-cat-btn:hover {
+  border-color: #A8D5A8;
+  background: #F3F7F2;
+}
+.day-note-cat-btn.active {
+  background: #6B8F71;
+  border-color: #6B8F71;
+  color: white;
+}
+.day-note-cat-btn .cat-icon { font-size: 12px; }
+
+.day-note-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid #E5DFD3;
+  border-radius: 8px;
+  font-size: 12px;
+  font-family: inherit;
+  background: white;
+  color: #3A362F;
+  resize: vertical;
+  min-height: 52px;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.day-note-input:focus {
+  outline: none;
+  border-color: #6B8F71;
+  box-shadow: 0 0 0 3px rgba(107, 143, 113, 0.12);
+}
+
+.day-note-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.day-note-hint {
+  font-size: 10px;
+  color: #B8B2A7;
+  flex: 1;
+  min-width: 100px;
+}
+
+.day-note-cancel {
+  background: none;
+  border: none;
+  color: #9A9385;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 5px 10px;
+  font-family: inherit;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+.day-note-cancel:hover { background: #F1EFEA; color: #5C554A; }
+
+.day-note-submit {
+  padding: 6px 14px !important;
+  font-size: 11px !important;
+  border-radius: 8px !important;
+}
+
+.day-note-error {
+  font-size: 11px;
+  color: #A8492F;
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: #F6E2DA;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+
+/* ============================================================
+   DARK MODE
+   ============================================================ */
+html[data-theme="dark"] .day-note.note-cat-general {
+  background: #2A2724;
+  border-left-color: #4A443E;
+}
+html[data-theme="dark"] .day-note.note-cat-reason {
+  background: #352320;
+  border-left-color: #E8A08B;
+}
+html[data-theme="dark"] .day-note.note-cat-doctor {
+  background: #1F2E3A;
+  border-left-color: #7FA8C8;
+}
+html[data-theme="dark"] .day-note.note-cat-general .day-note-category { color: #9A9385; }
+html[data-theme="dark"] .day-note.note-cat-reason .day-note-category { color: #E8A08B; }
+html[data-theme="dark"] .day-note.note-cat-doctor .day-note-category { color: #7FA8C8; }
+html[data-theme="dark"] .day-note-text { color: #E8E4DD; }
+html[data-theme="dark"] .day-note-meta { color: #7A7368; }
+html[data-theme="dark"] .day-note-toggle {
+  border-color: #4A443E;
+  color: #A8D5A8;
+}
+html[data-theme="dark"] .day-note-toggle:hover {
+  background: #1F2E24;
+  border-color: #7FA885;
+}
+html[data-theme="dark"] .day-note-form {
+  background: #1F1D1A;
+  border-color: #3A3531;
+}
+html[data-theme="dark"] .day-note-cat-btn {
+  background: #242220;
+  border-color: #3A3531;
+  color: #9A9385;
+}
+html[data-theme="dark"] .day-note-cat-btn:hover {
+  border-color: #7FA885;
+  background: #1F2E24;
+}
+html[data-theme="dark"] .day-note-cat-btn.active {
+  background: #7FA885;
+  border-color: #7FA885;
+  color: #1A1815;
+}
+html[data-theme="dark"] .day-note-input {
+  background: #242220;
+  border-color: #3A3531;
+  color: #E8E4DD;
+}
+html[data-theme="dark"] .day-note-input:focus {
+  border-color: #7FA885;
+}
+html[data-theme="dark"] .day-note-hint { color: #4A443E; }
+html[data-theme="dark"] .day-note-cancel { color: #7A7368; }
+html[data-theme="dark"] .day-note-cancel:hover { background: #2E2A26; color: #B8B2A7; }
+
+/* Print: hide notes UI */
+@media print {
+  .day-notes,
+  .day-note-toggle,
+  .day-note-form { display: none !important; }
+}
