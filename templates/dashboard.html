@@ -207,6 +207,7 @@
           <div class="day-grid">
             {% for entry in alerts %}
               {% set status_class = 'baseline' if entry.status == 'building baseline' else entry.status %}
+              {% set note_count = entry.notes|length %}
               <div class="day-card status-{{ status_class }}" data-log-id="{{ entry.id }}">
 
                 <div class="day-card-top">
@@ -247,34 +248,38 @@
                 {% endif %}
 
                 <!-- ========== NOTES ========== -->
-                <div class="day-notes" id="notes-{{ entry.id }}">
-                  {% for note in entry.notes %}
-                    <div class="day-note note-cat-{{ note.category }}"
-                         data-note-id="{{ note.id }}">
-                      <div class="day-note-header">
-                        <span class="day-note-category">
-                          {{ note.categoryIcon }} {{ note.categoryLabel }}
-                        </span>
-                        {% if note.authorName == current_username %}
-                          <button type="button"
-                                  class="day-note-delete"
-                                  data-delete-note="{{ note.id }}"
-                                  title="Delete this note">×</button>
-                        {% endif %}
-                      </div>
-                      <div class="day-note-text">{{ note.noteText }}</div>
-                      <div class="day-note-meta">
-                        {{ note.authorName }} · {{ note.displayTime }}
-                      </div>
-                    </div>
-                  {% endfor %}
-                </div>
+                {% if note_count > 0 %}
+                  <button type="button"
+                          class="day-notes-badge"
+                          data-toggle-notes-panel="{{ entry.id }}">
+                    💬 {{ note_count }} note{{ 's' if note_count != 1 else '' }}
+                  </button>
+                {% endif %}
 
-                <button type="button"
-                        class="day-note-toggle"
-                        data-toggle-note="{{ entry.id }}">
-                  + Add a note
-                </button>
+                <div class="day-notes-panel" id="notes-panel-{{ entry.id }}" hidden>
+                  <div class="day-notes" id="notes-{{ entry.id }}">
+                    {% for note in entry.notes %}
+                      <div class="day-note note-cat-{{ note.category }}"
+                           data-note-id="{{ note.id }}">
+                        <div class="day-note-header">
+                          <span class="day-note-category">
+                            {{ note.categoryIcon }} {{ note.categoryLabel }}
+                          </span>
+                          {% if note.authorName == current_username %}
+                            <button type="button"
+                                    class="day-note-delete"
+                                    data-delete-note="{{ note.id }}"
+                                    title="Delete this note">×</button>
+                          {% endif %}
+                        </div>
+                        <div class="day-note-text">{{ note.noteText }}</div>
+                        <div class="day-note-meta">
+                          {{ note.authorName }} · {{ note.displayTime }}
+                        </div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
 
                 <div class="day-note-form" id="note-form-{{ entry.id }}" hidden>
                   <div class="day-note-cats">
@@ -282,35 +287,39 @@
                       <button type="button"
                               class="day-note-cat-btn {% if loop.first %}active{% endif %}"
                               data-cat="{{ key }}"
-                              data-cat-for="{{ entry.id }}">
-                        <span class="cat-icon">{{ cat.icon }}</span>
-                        <span class="cat-label">{{ cat.label }}</span>
+                              data-cat-for="{{ entry.id }}"
+                              title="{{ cat.label }}">
+                        {{ cat.icon }}
                       </button>
                     {% endfor %}
+                    <span class="day-note-cat-label" id="cat-label-{{ entry.id }}">Why unusual</span>
                   </div>
                   <textarea class="day-note-input"
-                            placeholder="e.g. Nephew's wedding — out late, missed tablets"
+                            placeholder="Short explanation…"
                             maxlength="500"
                             rows="2"
                             data-note-input="{{ entry.id }}"></textarea>
                   <div class="day-note-form-actions">
-                    <span class="day-note-hint">Ctrl+Enter to save</span>
                     <button type="button" class="day-note-cancel"
                             data-cancel-note="{{ entry.id }}">Cancel</button>
                     <button type="button" class="submit-button day-note-submit"
-                            data-submit-note="{{ entry.id }}">Save note</button>
+                            data-submit-note="{{ entry.id }}">Save</button>
                   </div>
                   <div class="day-note-error" id="note-error-{{ entry.id }}" hidden></div>
                 </div>
 
+                <!-- ========== ACTIONS ROW ========== -->
                 <div class="day-card-actions">
+                  <button type="button"
+                          class="day-action-link day-action-note"
+                          data-toggle-note="{{ entry.id }}">💬 Note</button>
                   <a href="{{ url_for('edit_day', elderly_id=elderly_id, day_id=entry.id) }}"
-                     class="edit-day-link">Edit</a>
+                     class="day-action-link">Edit</a>
                   <form method="POST"
                         action="{{ url_for('delete_day', elderly_id=elderly_id, day_id=entry.id) }}"
                         onsubmit="return confirm('Delete this day? This cannot be undone.');"
                         style="display: inline;">
-                    <button type="submit" class="delete-day-button">Delete</button>
+                    <button type="submit" class="day-action-link day-action-delete">Delete</button>
                   </form>
                 </div>
 
@@ -406,10 +415,10 @@
 </div>
 
 <script id="alerts-data" type="application/json">{{ alerts|tojson }}</script>
-<script>
-  window.__elderlyId = {{ elderly_id }};
-  window.__currentUsername = {{ current_username|tojson }};
-</script>
+<div id="dashboard-context"
+     data-elderly-id="{{ elderly_id }}"
+     data-username="{{ current_username or '' }}"
+     style="display: none;"></div>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 <script src="{{ url_for('static', filename='notes.js') }}"></script>
 {% endblock %}

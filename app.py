@@ -23,9 +23,18 @@ app.secret_key = 'dev-only-change-me-before-deploying'
 
 init_db()
 
+# ============================================================
+# NOTE CATEGORIES
+# ============================================================
+NOTE_CATEGORIES = {
+    'reason':  {'label': 'Why unusual',  'icon': '💭'},
+    'doctor':  {'label': 'Doctor visit', 'icon': '🩺'},
+    'general': {'label': 'General note', 'icon': '📝'},
+}
+
 
 # ============================================================
-# Password hashing
+# Password helpers
 # ============================================================
 
 _HASH_PREFIXES = ('pbkdf2:', 'scrypt:')
@@ -138,7 +147,6 @@ def _ensure_device_columns():
 
 
 def _ensure_note_columns():
-    """Add the category column to day_notes if an older version created it first."""
     existing = {r['name'] for r in query_all("PRAGMA table_info(day_notes)")}
     if 'category' not in existing:
         try:
@@ -247,7 +255,7 @@ def team():
 
 
 # ============================================================
-# Auth (username-based)
+# Auth
 # ============================================================
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -273,10 +281,8 @@ def login():
         return redirect(url_for('login'))
 
     if needs_upgrade:
-        execute(
-            'UPDATE users SET password = ? WHERE id = ?',
-            (hash_password(password), user['id'])
-        )
+        execute('UPDATE users SET password = ? WHERE id = ?',
+                (hash_password(password), user['id']))
 
     session['user_id'] = user['id']
     session['username'] = user['username']
@@ -491,15 +497,11 @@ def remove_elderly(elderly_id):
 
     person_name = person['name']
 
-    execute(
-        'DELETE FROM user_elderly_access WHERE userId = ? AND elderlyId = ?',
-        (current_user_id(), elderly_id)
-    )
+    execute('DELETE FROM user_elderly_access WHERE userId = ? AND elderlyId = ?',
+            (current_user_id(), elderly_id))
 
-    remaining = query_one(
-        'SELECT COUNT(*) as c FROM user_elderly_access WHERE elderlyId = ?',
-        (elderly_id,)
-    )
+    remaining = query_one('SELECT COUNT(*) as c FROM user_elderly_access WHERE elderlyId = ?',
+                          (elderly_id,))
 
     if remaining['c'] == 0:
         _stop_all_wearables_for_elderly(elderly_id)
@@ -516,18 +518,10 @@ def remove_elderly(elderly_id):
 
 
 # ============================================================
-# Day notes
+# Notes Helpers
 # ============================================================
 
-NOTE_CATEGORIES = {
-    'reason':      {'label': 'Why unusual',  'icon': '💭'},
-    'doctor':      {'label': 'Doctor visit', 'icon': '🩺'},
-    'general':     {'label': 'General note', 'icon': '📝'},
-}
-
-
 def _format_note_time(iso_string):
-    """Turn an ISO timestamp into 'Oct 4 · 2:47 PM'."""
     try:
         dt = datetime.fromisoformat(iso_string)
         return dt.strftime('%b %d · %I:%M %p').replace(' 0', ' ')
@@ -536,7 +530,6 @@ def _format_note_time(iso_string):
 
 
 def _notes_by_log(elderly_id):
-    """Return {logId: [note, note, ...]} for an elderly person."""
     rows = query_all("""
         SELECT day_notes.id, day_notes.logId, day_notes.noteText,
                day_notes.category, day_notes.createdAt,
@@ -574,7 +567,6 @@ def api_add_note():
 
     if not text:
         return {'error': 'Note cannot be empty'}, 400
-
     if len(text) > 500:
         return {'error': 'Note must be under 500 characters'}, 400
 
@@ -587,10 +579,8 @@ def api_add_note():
     if not user_can_see(current_user_id(), elderly_id):
         return {'error': 'Not authorised'}, 403
 
-    log_row = query_one(
-        'SELECT id FROM logs WHERE id = ? AND elderlyId = ?',
-        (log_id, elderly_id)
-    )
+    log_row = query_one('SELECT id FROM logs WHERE id = ? AND elderlyId = ?',
+                        (log_id, elderly_id))
     if not log_row:
         return {'error': 'That day could not be found'}, 404
 
@@ -619,18 +609,6 @@ def api_add_note():
     }
 
 
-@app.route('/api/notes/<int:elderly_id>')
-def api_notes(elderly_id):
-    if not current_user_id():
-        return {'error': 'Not logged in'}, 401
-
-    if not user_can_see(current_user_id(), elderly_id):
-        return {'error': 'Not authorised'}, 403
-
-    grouped = _notes_by_log(elderly_id)
-    return {'notes': {str(k): v for k, v in grouped.items()}}
-
-
 @app.route('/api/delete-note/<int:note_id>', methods=['POST'])
 def api_delete_note(note_id):
     if not current_user_id():
@@ -643,7 +621,6 @@ def api_delete_note(note_id):
     if not user_can_see(current_user_id(), note['elderlyId']):
         return {'error': 'Not authorised'}, 403
 
-    # Only the author can delete their own note
     if note['userId'] != current_user_id():
         return {'error': 'You can only delete your own notes'}, 403
 
@@ -656,11 +633,8 @@ def api_delete_note(note_id):
 # ============================================================
 
 def compute_alerts(elderly_id):
-    logs = query_all(
-        'SELECT * FROM logs WHERE elderlyId = ? ORDER BY id ASC',
-        (elderly_id,)
-    )
-
+    logs = query_all('SELECT * FROM logs WHERE elderlyId = ? ORDER BY id ASC',
+                     (elderly_id,))
     notes_by_log = _notes_by_log(elderly_id)
 
     results = []
@@ -1078,10 +1052,8 @@ def _validate_day_form(form):
 
 def _upsert_day(elderly_id, values):
     today = datetime.now().strftime('%Y-%m-%d')
-    existing = query_one(
-        'SELECT id FROM logs WHERE elderlyId = ? AND date = ?',
-        (elderly_id, today)
-    )
+    existing = query_one('SELECT id FROM logs WHERE elderlyId = ? AND date = ?',
+                         (elderly_id, today))
 
     if existing:
         execute("""
@@ -1095,10 +1067,8 @@ def _upsert_day(elderly_id, values):
         ))
         return 'updated'
     else:
-        count_row = query_one(
-            'SELECT COUNT(*) as c FROM logs WHERE elderlyId = ?',
-            (elderly_id,)
-        )
+        count_row = query_one('SELECT COUNT(*) as c FROM logs WHERE elderlyId = ?',
+                              (elderly_id,))
         next_day = (count_row['c'] or 0) + 1
         execute("""
             INSERT INTO logs
@@ -1142,10 +1112,8 @@ def edit_day(elderly_id, day_id):
     if not user_can_see(current_user_id(), elderly_id):
         abort(403)
 
-    entry = query_one(
-        'SELECT * FROM logs WHERE id = ? AND elderlyId = ?',
-        (day_id, elderly_id)
-    )
+    entry = query_one('SELECT * FROM logs WHERE id = ? AND elderlyId = ?',
+                      (day_id, elderly_id))
     if not entry:
         abort(404)
 
